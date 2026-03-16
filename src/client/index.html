@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>扑克对战</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: #1a5c2a;
+  color: #fff;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 20px;
+  background: #0d3318;
+  border-bottom: 2px solid #2a7a3a;
+}
+.header h1 {
+  font-size: 22px;
+  letter-spacing: 2px;
+}
+
+/* Main Content */
+.main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+  gap: 50px;
+}
+
+/* Mode Selection - left side */
+.mode-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mode-card {
+  width: 220px;
+  height: 160px;
+  background: rgba(13, 51, 24, 0.85);
+  border: 2px solid #2a7a3a;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  text-decoration: none;
+  color: #fff;
+}
+.mode-card:hover {
+  transform: translateY(-4px);
+  border-color: #4caf50;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+.mode-card:active {
+  transform: translateY(-2px);
+}
+.mode-card.active {
+  border-color: #4caf50;
+  background: rgba(39, 174, 96, 0.25);
+  box-shadow: 0 0 20px rgba(76, 175, 80, 0.3);
+}
+.mode-card .icon {
+  font-size: 40px;
+  line-height: 1;
+}
+.mode-card .title {
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+.mode-card .desc {
+  font-size: 13px;
+  color: #aaa;
+}
+
+/* Join Form - right side, always visible */
+.join-form {
+  width: 340px;
+  max-width: 90vw;
+}
+
+.form-box {
+  background: rgba(13, 51, 24, 0.9);
+  border: 2px solid #2a7a3a;
+  border-radius: 16px;
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transition: opacity 0.2s;
+}
+.form-box.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.form-box .form-title {
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+  letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.form-group label {
+  font-size: 14px;
+  color: #ccc;
+}
+.form-group input[type="text"] {
+  padding: 10px 14px;
+  border: 2px solid #2a7a3a;
+  border-radius: 8px;
+  background: #1a5c2a;
+  color: #fff;
+  font-size: 16px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-group input[type="text"]:focus {
+  border-color: #4caf50;
+}
+.form-group input[type="text"]::placeholder {
+  color: #666;
+}
+
+/* Radio Group */
+.radio-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.radio-group label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 40px;
+  border: 2px solid #2a7a3a;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  color: #ccc;
+  background: #1a5c2a;
+  transition: all 0.15s;
+}
+.radio-group input[type="radio"] {
+  display: none;
+}
+.radio-group label.selected {
+  border-color: #4caf50;
+  background: #27ae60;
+  color: #fff;
+}
+
+/* Form Buttons */
+.btn {
+  width: 100%;
+  padding: 12px 0;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: inherit;
+  color: #fff;
+  transition: background 0.15s, opacity 0.15s;
+}
+.btn-primary {
+  background: #27ae60;
+}
+.btn-primary:hover:not(:disabled) {
+  background: #2ecc71;
+}
+.btn-primary:disabled {
+  background: #555;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Hint text */
+.form-hint {
+  font-size: 13px;
+  color: #888;
+  text-align: center;
+}
+
+/* Validation Error */
+.error-msg {
+  color: #e74c3c;
+  font-size: 13px;
+  min-height: 18px;
+  margin-top: -4px;
+}
+
+/* Responsive */
+@media (max-width: 680px) {
+  .main {
+    flex-direction: column;
+    gap: 30px;
+    padding: 24px 16px;
+  }
+  .mode-selection {
+    flex-direction: row;
+    gap: 16px;
+  }
+  .mode-card {
+    width: 160px;
+    height: 130px;
+  }
+  .mode-card .icon { font-size: 32px; }
+  .mode-card .title { font-size: 16px; }
+  .form-box {
+    padding: 24px 20px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>扑克对战</h1>
+</div>
+
+<div class="main">
+  <!-- Mode Selection - left -->
+  <div class="mode-selection" id="modeSelection">
+    <div class="mode-card" id="btnBattle">
+      <span class="icon">&#x1F3AE;</span>
+      <span class="title">对战模式</span>
+      <span class="desc">联网多人对战</span>
+    </div>
+    <a class="mode-card" href="poker.html">
+      <span class="icon">&#x1F50D;</span>
+      <span class="title">验证模式</span>
+      <span class="desc">练牌工具</span>
+    </a>
+  </div>
+
+  <!-- Join Form - right, always visible -->
+  <div class="join-form" id="joinForm">
+    <div class="form-box disabled" id="formBox">
+      <div class="form-title">加入对战</div>
+      <div class="form-hint" id="formHint">请先在左侧选择"对战模式"</div>
+
+      <div class="form-group">
+        <label for="nickname">昵称</label>
+        <input type="text" id="nickname" placeholder="请输入昵称" maxlength="12" autocomplete="off">
+        <div class="error-msg" id="nicknameError"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="room">房间号</label>
+        <input type="text" id="room" placeholder="请输入房间号" autocomplete="off">
+        <div class="error-msg" id="roomError"></div>
+      </div>
+
+      <div class="form-group">
+        <label>人数</label>
+        <div class="radio-group" id="playerCountGroup">
+          <label data-value="2"><input type="radio" name="maxPlayers" value="2"><span>2</span></label>
+          <label data-value="3"><input type="radio" name="maxPlayers" value="3"><span>3</span></label>
+          <label data-value="4"><input type="radio" name="maxPlayers" value="4"><span>4</span></label>
+          <label data-value="5" class="selected"><input type="radio" name="maxPlayers" value="5" checked><span>5</span></label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>模式</label>
+        <div class="radio-group" id="modeGroup">
+          <label data-value="normal" class="selected" style="width:auto;padding:0 14px;"><input type="radio" name="gameMode" value="normal" checked><span>普通</span></label>
+          <label data-value="dealer" style="width:auto;padding:0 14px;"><input type="radio" name="gameMode" value="dealer"><span>坐庄</span></label>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="btnJoin" disabled>进入房间</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var btnBattle = document.getElementById('btnBattle');
+  var btnJoin = document.getElementById('btnJoin');
+  var formBox = document.getElementById('formBox');
+  var formHint = document.getElementById('formHint');
+  var nicknameInput = document.getElementById('nickname');
+  var roomInput = document.getElementById('room');
+  var nicknameError = document.getElementById('nicknameError');
+  var roomError = document.getElementById('roomError');
+  var playerCountGroup = document.getElementById('playerCountGroup');
+  var radioLabels = playerCountGroup.querySelectorAll('label');
+  var battleSelected = false;
+
+  // Click "对战模式" to activate the form
+  btnBattle.addEventListener('click', function() {
+    if (battleSelected) return;
+    battleSelected = true;
+    btnBattle.classList.add('active');
+    formBox.classList.remove('disabled');
+    formHint.style.display = 'none';
+    btnJoin.disabled = false;
+    nicknameInput.focus();
+  });
+
+  // Radio button selection
+  radioLabels.forEach(function(label) {
+    label.addEventListener('click', function() {
+      radioLabels.forEach(function(l) { l.classList.remove('selected'); });
+      label.classList.add('selected');
+      label.querySelector('input').checked = true;
+    });
+  });
+
+  var modeGroup = document.getElementById('modeGroup');
+  var modeLabels = modeGroup.querySelectorAll('label');
+  modeLabels.forEach(function(label) {
+    label.addEventListener('click', function() {
+      modeLabels.forEach(function(l) { l.classList.remove('selected'); });
+      label.classList.add('selected');
+      label.querySelector('input').checked = true;
+    });
+  });
+
+  // Join room
+  btnJoin.addEventListener('click', function() {
+    if (!battleSelected) return;
+    if (validate()) {
+      var nickname = nicknameInput.value.trim();
+      var room = roomInput.value.trim();
+      var maxPlayers = document.querySelector('input[name="maxPlayers"]:checked').value;
+      var mode = document.querySelector('input[name="gameMode"]:checked').value;
+      var params = new URLSearchParams({
+        nickname: nickname,
+        room: room,
+        maxPlayers: maxPlayers,
+        mode: mode
+      });
+      window.location.href = 'battle.html?' + params.toString();
+    }
+  });
+
+  // Enter key support
+  nicknameInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { roomInput.focus(); }
+  });
+  roomInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { btnJoin.click(); }
+  });
+
+  // Clear errors on input
+  nicknameInput.addEventListener('input', function() {
+    nicknameError.textContent = '';
+  });
+  roomInput.addEventListener('input', function() {
+    roomError.textContent = '';
+  });
+
+  function validate() {
+    var valid = true;
+    clearErrors();
+
+    var nickname = nicknameInput.value.trim();
+    if (!nickname) {
+      nicknameError.textContent = '请输入昵称';
+      valid = false;
+    } else if (nickname.length > 12) {
+      nicknameError.textContent = '昵称不能超过12个字符';
+      valid = false;
+    }
+
+    var room = roomInput.value.trim();
+    if (!room) {
+      roomError.textContent = '请输入房间号';
+      valid = false;
+    } else if (!/^[a-zA-Z0-9]+$/.test(room)) {
+      roomError.textContent = '房间号只能包含字母和数字';
+      valid = false;
+    }
+
+    return valid;
+  }
+
+  function clearErrors() {
+    nicknameError.textContent = '';
+    roomError.textContent = '';
+  }
+})();
+</script>
+
+</body>
+</html>

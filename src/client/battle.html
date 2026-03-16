@@ -1,0 +1,3087 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>扑克对战</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: #1a5c2a;
+  color: #fff;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: #0d3318;
+  border-bottom: 2px solid #2a7a3a;
+}
+.header-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+}
+.header-info .room-label {
+  font-size: 18px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+.header-info .player-label {
+  font-size: 14px;
+  color: #ccc;
+}
+.header-info .landlord-badge {
+  color: #f1c40f;
+  font-size: 14px;
+}
+.header .exit-btn {
+  padding: 8px 18px;
+  background: #c0392b;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  font-family: inherit;
+}
+.header .exit-btn:hover { background: #e74c3c; }
+
+/* Waiting Area */
+.waiting-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  padding: 40px 20px;
+}
+.waiting-area.hidden { display: none; }
+.waiting-title {
+  font-size: 22px;
+  font-weight: bold;
+  color: #f1c40f;
+}
+.waiting-count {
+  font-size: 16px;
+  color: #ccc;
+}
+.player-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.player-list-item {
+  padding: 10px 20px;
+  background: rgba(13, 51, 24, 0.85);
+  border: 2px solid #2a7a3a;
+  border-radius: 10px;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.player-list-item .host-badge {
+  color: #f1c40f;
+  font-size: 12px;
+}
+
+/* Game Area */
+.game-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.game-area.hidden { display: none; }
+
+/* ============ TABLE LAYOUT ============ */
+.table-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Top opponent row */
+.opponents-top {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 8px 20px;
+}
+
+/* Middle row: left opponents + table center + right opponents */
+.table-middle {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.opponents-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: 140px;
+  padding: 8px;
+}
+
+.opponents-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: 140px;
+  padding: 8px;
+}
+
+.table-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  min-height: 160px;
+}
+
+/* Opponent position card */
+.opponent-pos {
+  padding: 10px 14px;
+  background: rgba(13, 51, 24, 0.85);
+  border: 2px solid #2a7a3a;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  min-width: 120px;
+  max-width: 200px;
+}
+.opponent-pos.active {
+  border-color: #4caf50;
+  box-shadow: 0 0 12px rgba(76, 175, 80, 0.6);
+  animation: glow-pulse 1.5s ease-in-out infinite;
+}
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(76, 175, 80, 0.6); }
+  50% { box-shadow: 0 0 20px rgba(76, 175, 80, 0.9); }
+}
+.opponent-pos .op-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.opponent-pos .op-name {
+  font-weight: bold;
+  color: #fff;
+}
+.opponent-pos .op-landlord {
+  color: #f1c40f;
+  font-size: 12px;
+}
+.opponent-pos .op-count {
+  color: #ccc;
+  font-size: 13px;
+}
+.opponent-pos .op-last-play {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: center;
+  min-height: 24px;
+  align-items: flex-end;
+}
+.opponent-pos .op-pass-msg {
+  color: #e67e22;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* Table center area */
+.table-play-info {
+  font-size: 15px;
+  color: #ccc;
+  margin-bottom: 8px;
+}
+.table-play-info .play-name {
+  color: #fff;
+  font-weight: bold;
+}
+.table-play-info .play-type {
+  color: #f1c40f;
+}
+.table-cards {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 72px;
+  align-items: flex-end;
+}
+.table-pass-msg {
+  font-size: 20px;
+  color: #e67e22;
+  font-weight: bold;
+  min-height: 30px;
+}
+
+/* Status Bar */
+.status-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 20px;
+  min-height: 44px;
+}
+.status-text {
+  font-size: 16px;
+  font-weight: bold;
+  color: #ccc;
+}
+.status-text.your-turn {
+  color: #2ecc71;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* SF Notification */
+.sf-notification {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.sf-toggle-btn {
+  padding: 5px 14px;
+  border: 1px solid #e74c3c;
+  background: #c0392b;
+  color: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: bold;
+  font-family: inherit;
+}
+.sf-toggle-btn:hover { background: #e74c3c; }
+.sf-toggle-btn:disabled {
+  background: #555;
+  color: #888;
+  border-color: #666;
+  cursor: not-allowed;
+}
+
+/* Hand Area */
+.hand-area {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 10px 10px 5px;
+  min-height: 130px;
+}
+.hand-cards {
+  display: flex;
+  align-items: flex-end;
+  padding-top: 25px;
+  overflow: visible;
+}
+
+/* Action Bar - Two Column Layout */
+.action-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 12px 20px 18px;
+  background: #0d3318;
+  border-top: 2px solid #2a7a3a;
+}
+.action-left {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.action-right {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 8px;
+}
+.action-btn {
+  padding: 10px 28px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  color: #fff;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.action-btn.play { background: #27ae60; }
+.action-btn.play:hover:not(:disabled) { background: #2ecc71; }
+.action-btn.play:disabled { background: #555; color: #888; cursor: not-allowed; }
+.action-btn.pass { background: #7f8c8d; }
+.action-btn.pass:hover:not(:disabled) { background: #95a5a6; }
+.action-btn.pass:disabled { background: #555; color: #888; cursor: not-allowed; }
+.action-btn.recommend { background: #2980b9; }
+.action-btn.recommend:hover:not(:disabled) { background: #3498db; }
+.action-btn.recommend:disabled { background: #555; color: #888; cursor: not-allowed; }
+.action-btn.clear-sel { background: #95a5a6; }
+.action-btn.clear-sel:hover:not(:disabled) { background: #bdc3c7; }
+.action-btn.clear-sel:disabled { background: #555; color: #888; cursor: not-allowed; }
+.bomb-zone-action-btn {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  color: #fff;
+  background: #c0392b;
+  font-family: inherit;
+}
+.bomb-zone-action-btn:hover { background: #e74c3c; }
+
+/* Card Styles */
+.card {
+  width: 60px;
+  height: 90px;
+  border-radius: 8px;
+  background: #fff;
+  border: 2px solid #ccc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, margin 0.15s;
+  flex-shrink: 0;
+}
+.card.black { color: #222; }
+.card.red { color: #c0392b; }
+.card.joker-black { color: #222; background: linear-gradient(135deg, #e8e8e8, #fff); }
+.card.joker-red { color: #c0392b; background: linear-gradient(135deg, #ffe8e8, #fff); }
+.card.heart5-special { border-color: #d4a017; border-width: 2.5px; }
+
+.card .card-tl {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.card .card-tl .card-rank {
+  font-size: 13px;
+  font-weight: bold;
+}
+.card .card-tl .card-suit-small {
+  font-size: 10px;
+}
+.card .card-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 28px;
+}
+.card .card-center.joker-text {
+  font-size: 22px;
+  font-weight: bold;
+}
+
+/* Hand card overlap and selection */
+.hand-cards .card {
+  touch-action: none;
+}
+.hand-cards .card:first-child {
+  margin-left: 0;
+}
+.hand-cards .card.selected {
+  transform: translateY(-20px);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+  border-color: #3498db;
+}
+.hand-cards .card:hover:not(.selected) {
+  transform: translateY(-8px);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+}
+.hand-cards .card.selected:hover {
+  transform: translateY(-12px);
+}
+
+/* Bomb zone styles */
+.bomb-zone-separator {
+  width: 3px;
+  min-height: 80px;
+  background: #e74c3c;
+  margin: 0 10px;
+  border-radius: 2px;
+  align-self: center;
+  opacity: 0.7;
+}
+.bomb-zone-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-right: 4px;
+  align-self: center;
+}
+.bomb-zone-label {
+  font-size: 11px;
+  color: #e74c3c;
+  font-weight: bold;
+  writing-mode: vertical-lr;
+  letter-spacing: 2px;
+}
+.hand-cards .card.bomb-zone-card {
+  border-color: #e74c3c;
+  box-shadow: 0 0 8px rgba(231, 76, 60, 0.5);
+  position: relative;
+}
+.hand-cards .card.bomb-zone-card.selected {
+  border-color: #3498db;
+}
+.bomb-zone-group {
+  display: flex;
+  align-items: flex-end;
+}
+.bomb-zone-group .card {
+  margin-left: -30px;
+}
+.bomb-zone-group .card:first-child {
+  margin-left: 0;
+}
+
+/* Small cards for table/opponent display */
+.card.small {
+  width: 48px;
+  height: 72px;
+  cursor: default;
+}
+.card.small .card-tl .card-rank { font-size: 11px; }
+.card.small .card-tl .card-suit-small { font-size: 8px; }
+.card.small .card-center { font-size: 22px; }
+.card.small .card-center.joker-text { font-size: 17px; }
+
+/* Tiny cards for opponent position displays */
+.card.tiny {
+  width: 32px;
+  height: 48px;
+  cursor: default;
+  border-radius: 4px;
+}
+.card.tiny .card-tl {
+  top: 2px;
+  left: 3px;
+}
+.card.tiny .card-tl .card-rank { font-size: 9px; }
+.card.tiny .card-tl .card-suit-small { font-size: 7px; }
+.card.tiny .card-center { font-size: 16px; }
+.card.tiny .card-center.joker-text { font-size: 12px; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.8);
+  color: #fff;
+  padding: 12px 24px;
+  border-radius: 8px;
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  font-size: 15px;
+}
+.toast.show { opacity: 1; }
+
+/* Game Over Overlay */
+.game-over-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 500;
+  justify-content: center;
+  align-items: center;
+}
+.game-over-overlay.active { display: flex; }
+.game-over-box {
+  background: #1e3a28;
+  border: 2px solid #2a7a3a;
+  border-radius: 16px;
+  padding: 40px 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+.game-over-title {
+  font-size: 28px;
+  font-weight: bold;
+  color: #f1c40f;
+}
+.game-over-btn {
+  padding: 12px 36px;
+  background: #27ae60;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: inherit;
+}
+.game-over-btn:hover { background: #2ecc71; }
+
+/* Inline game result (shown in table area) */
+.game-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+.game-result-title {
+  font-size: 22px;
+  font-weight: bold;
+  color: #f1c40f;
+}
+.game-result-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  justify-content: center;
+  font-size: 14px;
+}
+.game-result-scores .score-item {
+  color: #ccc;
+}
+.game-result-scores .score-item .score-val {
+  color: #f1c40f;
+  font-weight: bold;
+}
+.game-result-hint {
+  font-size: 13px;
+  color: #888;
+}
+
+/* Disconnect overlay */
+.disconnect-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 600;
+  justify-content: center;
+  align-items: center;
+}
+.disconnect-overlay.active { display: flex; }
+.disconnect-box {
+  background: #1e3a28;
+  border: 2px solid #c0392b;
+  border-radius: 16px;
+  padding: 40px 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.disconnect-title {
+  font-size: 20px;
+  font-weight: bold;
+  color: #e74c3c;
+}
+.disconnect-btn {
+  padding: 12px 36px;
+  background: #7f8c8d;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: inherit;
+}
+.disconnect-btn:hover { background: #95a5a6; }
+
+/* Responsive: smaller cards for large hands */
+@media (max-width: 700px) {
+  .hand-cards .card {
+    width: 48px;
+    height: 72px;
+    margin-left: -12px;
+  }
+  .hand-cards .card:first-child { margin-left: 0; }
+  .hand-cards .card .card-tl .card-rank { font-size: 11px; }
+  .hand-cards .card .card-tl .card-suit-small { font-size: 8px; }
+  .hand-cards .card .card-center { font-size: 22px; }
+  .hand-cards .card .card-center.joker-text { font-size: 17px; }
+  .opponents-left, .opponents-right { min-width: 100px; padding: 4px; }
+  .opponent-pos { min-width: 90px; padding: 6px 8px; }
+}
+.opponent-pos .op-score {
+  color: #f1c40f;
+  font-size: 12px;
+  font-weight: bold;
+}
+.trick-points-display {
+  color: #f1c40f;
+  font-size: 16px;
+  font-weight: bold;
+  margin-top: 8px;
+}
+.header-info .my-score {
+  color: #f1c40f;
+  font-size: 14px;
+  font-weight: bold;
+}
+.game-over-scores {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.game-over-scores .score-line {
+  font-size: 16px;
+  color: #ccc;
+}
+.game-over-scores .score-line .score-value {
+  color: #f1c40f;
+  font-weight: bold;
+}
+
+/* Ready Button */
+.ready-btn {
+  padding: 12px 36px;
+  background: #27ae60;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: bold;
+  font-family: inherit;
+  margin-top: 16px;
+}
+.ready-btn:hover { background: #2ecc71; }
+.ready-btn:disabled { background: #555; color: #888; cursor: not-allowed; }
+.player-list-item .ready-status {
+  font-size: 12px;
+  margin-left: 4px;
+}
+.player-list-item .ready-status.ready { color: #2ecc71; }
+.player-list-item .ready-status.not-ready { color: #e74c3c; }
+
+/* Vote End Button */
+.vote-end-btn {
+  padding: 6px 14px;
+  background: #e67e22;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: bold;
+  font-family: inherit;
+  margin-left: 12px;
+}
+.vote-end-btn:hover { background: #f39c12; }
+.vote-end-btn:disabled { background: #555; color: #888; cursor: not-allowed; }
+
+/* Declared Card Display */
+.declared-card-display {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #f1c40f;
+  font-weight: bold;
+  margin-left: 12px;
+}
+.declared-card-display.active { display: inline-flex; }
+.declared-card-display .declared-label { color: #ccc; font-weight: normal; }
+
+/* Declare Modal */
+.declare-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 500;
+  justify-content: center;
+  align-items: center;
+}
+.declare-overlay.active { display: flex; }
+.declare-box {
+  background: #1e3a28;
+  border: 2px solid #f1c40f;
+  border-radius: 16px;
+  padding: 30px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 400px;
+}
+.declare-title {
+  font-size: 20px;
+  font-weight: bold;
+  color: #f1c40f;
+}
+.declare-hint {
+  font-size: 14px;
+  color: #ccc;
+  text-align: center;
+}
+.declare-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.declare-option {
+  padding: 8px 16px;
+  background: #2a7a3a;
+  color: #fff;
+  border: 2px solid #2a7a3a;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: bold;
+  font-family: inherit;
+}
+.declare-option:hover { border-color: #f1c40f; background: #27ae60; }
+
+/* Teammate highlight */
+.hand-cards .card.teammate-highlight {
+  border-color: #f1c40f;
+  box-shadow: 0 0 10px rgba(241, 196, 15, 0.7);
+}
+
+/* Bonus card (no suit) */
+.card.bonus-card {
+  border-color: #9b59b6;
+  box-shadow: 0 0 8px rgba(155, 89, 182, 0.5);
+  background: linear-gradient(135deg, #f3e8ff, #fff);
+}
+.card.bonus-card .card-tl .card-rank { color: #9b59b6; font-size: 16px; }
+.card.bonus-card .card-tl .card-suit-small { color: #9b59b6; }
+.card.bonus-card .card-center { color: #9b59b6; font-size: 32px; }
+
+/* Dealer badge */
+.dealer-badge {
+  color: #e74c3c;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* Rotate prompt overlay */
+.rotate-prompt {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: #1a5c2a;
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  font-size: 24px;
+  color: #fff;
+}
+@media (orientation: portrait) and (max-width: 900px) {
+  .rotate-prompt { display: flex; }
+}
+
+/* Mobile landscape overrides */
+@media (max-height: 500px) and (max-width: 900px) {
+  .header { padding: 4px 12px; }
+  .header-info { gap: 6px; font-size: 13px; }
+  .header-info .room-label { font-size: 14px; }
+
+  .hand-area { min-height: 80px; padding: 4px 8px 2px; }
+  .hand-cards { padding-top: 15px; }
+
+  .hand-cards .card {
+    width: 36px;
+    height: 54px;
+    border-radius: 5px;
+    border-width: 1.5px;
+  }
+  .hand-cards .card .card-tl { top: 1px; left: 2px; }
+  .hand-cards .card .card-tl .card-rank { font-size: 9px; }
+  .hand-cards .card .card-tl .card-suit-small { font-size: 6px; }
+  .hand-cards .card .card-center { font-size: 16px; }
+  .hand-cards .card .card-center.joker-text { font-size: 12px; }
+  .hand-cards .card.selected { transform: translateY(-14px); }
+  .hand-cards .card:hover:not(.selected) { transform: translateY(-6px); }
+
+  .card.small { width: 36px; height: 54px; }
+  .card.small .card-tl .card-rank { font-size: 9px; }
+  .card.small .card-tl .card-suit-small { font-size: 6px; }
+  .card.small .card-center { font-size: 16px; }
+
+  .card.tiny { width: 24px; height: 36px; }
+
+  .opponents-left, .opponents-right { min-width: 70px; padding: 2px; }
+  .opponent-pos { min-width: 60px; padding: 4px 6px; gap: 2px; }
+  .op-name { font-size: 11px; }
+  .op-count { font-size: 10px; }
+  .op-score { font-size: 10px; }
+  .op-last-play .card { margin-left: -18px; }
+
+  .table-center { min-height: 80px; padding: 4px 8px; }
+  .table-cards { min-height: 54px; }
+
+  .status-bar { min-height: 28px; padding: 4px 12px; }
+  .status-text { font-size: 13px; }
+
+  .action-bar { padding: 6px 12px 8px; }
+  .action-btn { padding: 6px 16px; font-size: 13px; }
+
+  .bomb-zone-separator { min-height: 50px; margin: 0 4px; }
+  .bomb-zone-group .card { margin-left: -28px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-info">
+    <span class="room-label" id="headerRoom">房间</span>
+    <span class="player-label" id="headerPlayer"></span>
+    <span class="landlord-badge" id="headerLandlord" style="display:none;"></span>
+    <span class="my-score" id="headerScore" style="display:none;"></span>
+  </div>
+  <span class="declared-card-display" id="declaredCardDisplay">
+    <span class="declared-label">声明牌:</span>
+    <span id="declaredCardText"></span>
+  </span>
+  <button class="vote-end-btn" id="voteEndBtn" style="display:none;">投票结束</button>
+  <button class="exit-btn" id="exitBtn">退出</button>
+</div>
+
+<!-- Waiting Area -->
+<div class="waiting-area" id="waitingArea">
+  <div class="waiting-title">等待玩家加入...</div>
+  <div class="waiting-count" id="waitingCount"></div>
+  <div class="player-list" id="playerList"></div>
+  <button class="ready-btn" id="readyBtn">准备</button>
+</div>
+
+<!-- Game Area -->
+<div class="game-area hidden" id="gameArea">
+  <!-- Table Layout -->
+  <div class="table-layout">
+    <!-- Top opponents -->
+    <div class="opponents-top" id="opponentsTop"></div>
+
+    <!-- Middle row -->
+    <div class="table-middle">
+      <div class="opponents-left" id="opponentsLeft"></div>
+
+      <div class="table-center" id="tableCenter">
+        <div class="table-play-info" id="tablePlayInfo"></div>
+        <div class="table-cards" id="tableCards"></div>
+        <div class="table-pass-msg" id="tablePassMsg"></div>
+        <div class="trick-points-display" id="trickPointsDisplay"></div>
+      </div>
+
+      <div class="opponents-right" id="opponentsRight"></div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="status-text" id="statusText">等待游戏开始...</div>
+  </div>
+
+  <!-- Hand Area -->
+  <div class="hand-area">
+    <div class="hand-cards" id="handCards"></div>
+  </div>
+
+  <!-- Action Bar -->
+  <div class="action-bar">
+    <div class="action-left">
+      <button class="action-btn play" id="playBtn" disabled>出牌</button>
+      <button class="action-btn recommend" id="recommendBtn" disabled>推荐</button>
+      <button class="action-btn pass" id="passBtn" disabled>不出</button>
+      <button class="action-btn clear-sel" id="clearSelBtn" disabled>清除选择</button>
+      <span class="sf-notification" id="sfNotification"></span>
+    </div>
+    <div class="action-right" id="bombZoneActions"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Game Over Overlay -->
+<div class="game-over-overlay" id="gameOverOverlay">
+  <div class="game-over-box">
+    <div class="game-over-title" id="gameOverTitle"></div>
+    <div class="game-over-scores" id="gameOverScores"></div>
+    <div style="display:flex;gap:16px;">
+      <button class="game-over-btn" id="gameOverRejoinBtn">返回房间</button>
+      <button class="game-over-btn" id="gameOverBtn" style="background:#7f8c8d;">返回大厅</button>
+    </div>
+  </div>
+</div>
+
+<!-- Disconnect Overlay -->
+<div class="disconnect-overlay" id="disconnectOverlay">
+  <div class="disconnect-box">
+    <div class="disconnect-title">连接已断开</div>
+    <div style="display:flex;gap:16px;">
+      <button class="disconnect-btn" id="disconnectRejoinBtn" style="background:#27ae60;">重新连接</button>
+      <button class="disconnect-btn" id="disconnectBtn">返回大厅</button>
+    </div>
+  </div>
+</div>
+
+<!-- Declare Overlay -->
+<div class="declare-overlay" id="declareOverlay">
+  <div class="declare-box">
+    <div class="declare-title">声明牌</div>
+    <div class="declare-hint">请选择你手牌中恰好有2张的牌作为声明牌</div>
+    <div class="declare-options" id="declareOptions"></div>
+  </div>
+</div>
+
+<!-- Rotate Prompt -->
+<div class="rotate-prompt" id="rotatePrompt">
+  <div class="rotate-prompt-content">
+    <div class="rotate-icon" style="font-size:48px;">📱↻</div>
+    <div>请横屏游玩</div>
+  </div>
+</div>
+
+<script src="game-logic.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  // ============= STATE =============
+
+  var ws = null;
+  var myHand = [];
+  var myOrder = -1;
+  var players = [];
+  var isMyTurn = false;
+  var lastPlay = null;
+  var selectedIndices = new Set();
+  var roomId = '';
+  var myNickname = '';
+  var maxPlayers = 5;
+  var gameStarted = false;
+  var currentTurnOrder = -1;
+  var playerScores = {};
+  var currentTrickPoints = 0;
+
+  var readyPlayers = new Set();
+  var myReady = false;
+  var myVoted = false;
+  var roomMode = 'normal';
+  var dealerOrder = -1;
+  var declaredCard = null;
+  var teammateCardId = null;
+
+  // Recommendation state
+  var recommendIndex = 0;
+  var recommendCandidatesCache = null;
+
+  // Selection-based recommend state
+  var recommendMode = 'normal'; // 'normal' or 'selection'
+  var selectionRecommendCandidatesCache = null;
+  var selectionRecommendIndex = 0;
+
+  // Drag-select state
+  var isDragging = false;
+  var dragStartIndex = null;
+  var dragMode = null; // 'select' or 'deselect'
+  var dragVisitedIndices = new Set();
+
+  // Bomb zone state
+  var bombZone = [];         // array of card IDs
+  var bombZoneGroups = [];   // array of { cardIds: [...], handType: {...} }
+
+  // Per-player last play tracking
+  var playerLastPlays = {};  // order -> { cards, handType, passed }
+
+  // ============= URL PARAMS =============
+
+  var params = new URLSearchParams(window.location.search);
+  myNickname = params.get('nickname') || '';
+  roomId = params.get('room') || '';
+  maxPlayers = parseInt(params.get('maxPlayers')) || 5;
+  roomMode = params.get('mode') || 'normal';
+
+  if (!myNickname || !roomId) {
+    window.location.href = 'index.html';
+    return;
+  }
+
+  // ============= DOM REFS =============
+
+  var headerRoom = document.getElementById('headerRoom');
+  var headerPlayer = document.getElementById('headerPlayer');
+  var headerLandlord = document.getElementById('headerLandlord');
+  var exitBtn = document.getElementById('exitBtn');
+  var waitingArea = document.getElementById('waitingArea');
+  var waitingCount = document.getElementById('waitingCount');
+  var playerListEl = document.getElementById('playerList');
+  var gameArea = document.getElementById('gameArea');
+  var opponentsTop = document.getElementById('opponentsTop');
+  var opponentsLeft = document.getElementById('opponentsLeft');
+  var opponentsRight = document.getElementById('opponentsRight');
+  var tablePlayInfo = document.getElementById('tablePlayInfo');
+  var tableCards = document.getElementById('tableCards');
+  var tablePassMsg = document.getElementById('tablePassMsg');
+  var statusText = document.getElementById('statusText');
+  var handCardsEl = document.getElementById('handCards');
+  var playBtn = document.getElementById('playBtn');
+  var passBtn = document.getElementById('passBtn');
+  var recommendBtn = document.getElementById('recommendBtn');
+  var clearSelBtn = document.getElementById('clearSelBtn');
+  var sfNotification = document.getElementById('sfNotification');
+  var bombZoneActions = document.getElementById('bombZoneActions');
+  var toastEl = document.getElementById('toast');
+  var gameOverOverlay = document.getElementById('gameOverOverlay');
+  var gameOverTitle = document.getElementById('gameOverTitle');
+  var gameOverBtn = document.getElementById('gameOverBtn');
+  var gameOverRejoinBtn = document.getElementById('gameOverRejoinBtn');
+  var disconnectOverlay = document.getElementById('disconnectOverlay');
+  var disconnectBtn = document.getElementById('disconnectBtn');
+  var disconnectRejoinBtn = document.getElementById('disconnectRejoinBtn');
+  var headerScore = document.getElementById('headerScore');
+  var trickPointsDisplay = document.getElementById('trickPointsDisplay');
+  var gameOverScores = document.getElementById('gameOverScores');
+  var readyBtn = document.getElementById('readyBtn');
+  var voteEndBtn = document.getElementById('voteEndBtn');
+  var declareOverlay = document.getElementById('declareOverlay');
+  var declareOptions = document.getElementById('declareOptions');
+  var declaredCardDisplay = document.getElementById('declaredCardDisplay');
+  var declaredCardText = document.getElementById('declaredCardText');
+
+  // ============= INIT HEADER =============
+
+  headerRoom.textContent = '房间 ' + roomId;
+  headerPlayer.textContent = '玩家: ' + myNickname;
+
+  // Ready button
+  readyBtn.addEventListener('click', function() {
+    if (myReady) return;
+    myReady = true;
+    readyBtn.disabled = true;
+    readyBtn.textContent = '已准备';
+    wsSend({ type: 'ready' });
+  });
+
+  // Vote-end button
+  voteEndBtn.addEventListener('click', function() {
+    if (myVoted) return;
+    myVoted = true;
+    voteEndBtn.disabled = true;
+    voteEndBtn.textContent = '已投票';
+    wsSend({ type: 'vote_end' });
+  });
+
+  // ============= EXIT =============
+
+  exitBtn.addEventListener('click', function() {
+    if (ws) { ws.close(); }
+    window.location.href = 'index.html';
+  });
+
+  gameOverBtn.addEventListener('click', function() {
+    window.location.href = 'index.html';
+  });
+
+  gameOverRejoinBtn.addEventListener('click', function() {
+    rejoinRoom();
+  });
+
+  disconnectBtn.addEventListener('click', function() {
+    window.location.href = 'index.html';
+  });
+
+  disconnectRejoinBtn.addEventListener('click', function() {
+    rejoinRoom();
+  });
+
+  // ============= WEBSOCKET =============
+
+  function connect() {
+    var protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(protocol + '//' + location.host);
+    var currentWs = ws;
+
+    ws.addEventListener('open', function() {
+      ws.send(JSON.stringify({
+        type: 'join',
+        nickname: myNickname,
+        roomId: roomId,
+        maxPlayers: maxPlayers,
+        mode: roomMode
+      }));
+    });
+
+    ws.addEventListener('message', function(event) {
+      var msg;
+      try {
+        msg = JSON.parse(event.data);
+      } catch (e) {
+        return;
+      }
+      handleMessage(msg);
+    });
+
+    ws.addEventListener('close', function() {
+      if (currentWs !== ws) return;
+      if (!gameOverOverlay.classList.contains('active')) {
+        disconnectOverlay.classList.add('active');
+      }
+    });
+
+    ws.addEventListener('error', function() {
+      // close event will fire after error
+    });
+  }
+
+  // ============= MESSAGE HANDLING =============
+
+  function handleMessage(msg) {
+    switch (msg.type) {
+      case 'room_joined':
+        onRoomJoined(msg);
+        break;
+      case 'player_joined':
+        onPlayerJoined(msg);
+        break;
+      case 'player_left':
+        onPlayerLeft(msg);
+        break;
+      case 'game_start':
+        onGameStart(msg);
+        break;
+      case 'your_turn':
+        onYourTurn(msg);
+        break;
+      case 'play_made':
+        onPlayMade(msg);
+        break;
+      case 'player_passed':
+        onPlayerPassed(msg);
+        break;
+      case 'round_reset':
+        onRoundReset(msg);
+        break;
+      case 'game_over':
+        onGameOver(msg);
+        break;
+      case 'player_ready':
+        onPlayerReady(msg);
+        break;
+      case 'back_to_waiting':
+        onBackToWaiting(msg);
+        break;
+      case 'vote_end_update':
+        onVoteEndUpdate(msg);
+        break;
+      case 'game_ended_by_vote':
+        onGameEndedByVote(msg);
+        break;
+      case 'dealer_declare':
+        onDealerDeclare(msg);
+        break;
+      case 'card_declared':
+        onCardDeclared(msg);
+        break;
+      case 'teammate_hint':
+        onTeammateHint(msg);
+        break;
+      case 'reconnected':
+        onReconnected(msg);
+        break;
+      case 'player_disconnected':
+        onPlayerDisconnected(msg);
+        break;
+      case 'player_reconnected':
+        onPlayerReconnected(msg);
+        break;
+      case 'restart_update':
+        onRestartUpdate(msg);
+        break;
+      case 'error':
+        showToast(msg.message || '发生错误');
+        break;
+    }
+  }
+
+  // --- room_joined ---
+  function onRoomJoined(msg) {
+    // If we were in a game, reset game state since room is back to waiting
+    if (gameStarted) {
+      gameStarted = false;
+      myHand = [];
+      isMyTurn = false;
+      lastPlay = null;
+      selectedIndices = new Set();
+      currentTurnOrder = -1;
+      bombZone = [];
+      bombZoneGroups = [];
+      playerLastPlays = {};
+      playerScores = {};
+      currentTrickPoints = 0;
+      myVoted = false;
+      dealerOrder = -1;
+      declaredCard = null;
+      teammateCardId = null;
+      gameArea.classList.add('hidden');
+      headerLandlord.style.display = 'none';
+      headerScore.style.display = 'none';
+      voteEndBtn.style.display = 'none';
+      clearTable();
+    }
+    waitingArea.classList.remove('hidden');
+    disconnectOverlay.classList.remove('active');
+
+    myOrder = msg.you.order;
+    players = msg.players || [];
+    readyPlayers = new Set(msg.readyPlayers || []);
+    if (msg.mode) roomMode = msg.mode;
+    renderWaiting(players, msg.maxPlayers || maxPlayers);
+  }
+
+  // --- player_joined ---
+  function onPlayerJoined(msg) {
+    players = msg.players || [];
+    if (msg.readyPlayers) {
+      readyPlayers = new Set(msg.readyPlayers);
+    }
+    renderWaiting(players, msg.maxPlayers || maxPlayers);
+  }
+
+  // --- player_left ---
+  function onPlayerLeft(msg) {
+    if (gameStarted) {
+      showGameOver((msg.nickname || '玩家') + ' 离开了房间，游戏结束', null);
+      return;
+    }
+    players = msg.players || [];
+    renderWaiting(players, msg.maxPlayers || maxPlayers);
+  }
+
+  // --- game_start ---
+  function onGameStart(msg) {
+    gameStarted = true;
+    myHand = msg.hand || [];
+    players = msg.players || [];
+    myOrder = msg.yourOrder;
+    playerLastPlays = {};
+    bombZone = [];
+    bombZoneGroups = [];
+
+    // Restore action bar buttons if they were replaced by restart UI
+    restoreActionBar();
+
+    playerScores = msg.playerScores || {};
+    currentTrickPoints = 0;
+    updateMyScoreDisplay();
+    updateTrickPointsDisplay();
+
+    // Sort hand
+    if (typeof sortHand === 'function') {
+      myHand = sortHand(myHand);
+    }
+
+    // Update header with landlord info
+    var me = players.find(function(p) { return p.order === myOrder; });
+    if (me && me.isLandlord) {
+      headerLandlord.textContent = '(地主)';
+      headerLandlord.style.display = '';
+    }
+
+    // Switch to game area
+    waitingArea.classList.add('hidden');
+    gameArea.classList.remove('hidden');
+
+    renderOpponentPositions();
+    renderHand();
+    renderSFNotification();
+    updateBombZoneButtons();
+    clearTable();
+    setStatus('等待游戏开始...');
+    disableActions();
+
+    // Show vote-end button during game
+    voteEndBtn.style.display = '';
+    voteEndBtn.disabled = false;
+    voteEndBtn.textContent = '投票结束';
+    myVoted = false;
+
+    // Dealer mode handling
+    if (msg.mode) roomMode = msg.mode;
+    if (msg.dealerOrder != null) dealerOrder = msg.dealerOrder;
+    if (roomMode === 'dealer' && msg.bonusCardIds && msg.bonusCardIds.length > 0 && myOrder === dealerOrder) {
+      // Auto-place bonus cards into bomb zone
+      var bonusIds = msg.bonusCardIds;
+      var bonusCards = [];
+      for (var bi = 0; bi < bonusIds.length; bi++) {
+        var bid = bonusIds[bi];
+        if (bombZone.indexOf(bid) === -1) {
+          bombZone.push(bid);
+        }
+        for (var bj = 0; bj < myHand.length; bj++) {
+          if (myHand[bj].id === bid) {
+            bonusCards.push(myHand[bj]);
+            break;
+          }
+        }
+      }
+      // Create a bomb zone group for the bonus cards
+      if (bonusCards.length > 0) {
+        var ht = null;
+        if (typeof detectHandType === 'function') {
+          ht = detectHandType(bonusCards);
+        }
+        bombZoneGroups.push({ cardIds: bonusIds.slice(), handType: ht });
+      }
+      renderHand();
+      updateBombZoneButtons();
+    }
+
+    // Dealer mode: set status based on role
+    if (roomMode === 'dealer' && dealerOrder >= 0) {
+      if (myOrder === dealerOrder) {
+        setStatus('你是庄家！请声明牌...');
+      } else {
+        var dealerName = '';
+        for (var di = 0; di < players.length; di++) {
+          if (players[di].order === dealerOrder) { dealerName = players[di].nickname; break; }
+        }
+        setStatus('等待庄家 ' + dealerName + ' 声明牌...');
+      }
+    }
+  }
+
+  // --- your_turn ---
+  function onYourTurn(msg) {
+    isMyTurn = true;
+    lastPlay = msg.lastPlay || null;
+    currentTurnOrder = myOrder;
+
+    highlightActivePlayer(myOrder);
+    enableActions();
+    resetRecommend();
+
+    // Check if we have any valid play against lastPlay
+    if (lastPlay && lastPlay.handType && typeof buildRecommendCandidates === 'function') {
+      var candidates = buildRecommendCandidates(myHand, lastPlay.handType);
+      if (candidates.length === 0) {
+        setStatus('轮到你了！（要不起）', true);
+        showToast('要不起！');
+      } else {
+        setStatus('轮到你了！', true);
+      }
+    } else {
+      setStatus('轮到你了！', true);
+    }
+  }
+
+  // --- play_made ---
+  function onPlayMade(msg) {
+    var playerOrder = msg.order;
+    var playedCards = msg.cards || [];
+    var handType = msg.handType;
+    var nickname = msg.nickname || '';
+
+    // Update card count for the player
+    updatePlayerCardCount(playerOrder, msg.cardsLeft);
+
+    if (msg.currentTrickPoints != null) {
+      currentTrickPoints = msg.currentTrickPoints;
+    }
+    if (msg.playerScores) {
+      playerScores = msg.playerScores;
+    }
+    updateMyScoreDisplay();
+    updateTrickPointsDisplay();
+
+    // Store this player's last play
+    playerLastPlays[playerOrder] = {
+      cards: playedCards,
+      handType: handType,
+      passed: false
+    };
+
+    // If it was my play, remove cards from hand
+    if (playerOrder === myOrder) {
+      var playedIds = new Set(playedCards.map(function(c) { return c.id; }));
+      myHand = myHand.filter(function(c) { return !playedIds.has(c.id); });
+      selectedIndices.clear();
+
+      // Also remove from bomb zone
+      bombZone = bombZone.filter(function(id) { return !playedIds.has(id); });
+      for (var i = bombZoneGroups.length - 1; i >= 0; i--) {
+        var group = bombZoneGroups[i];
+        group.cardIds = group.cardIds.filter(function(id) { return !playedIds.has(id); });
+        if (group.cardIds.length === 0) {
+          bombZoneGroups.splice(i, 1);
+        }
+      }
+
+      renderHand();
+      renderSFNotification();
+      updateBombZoneButtons();
+    }
+
+    // Show played cards on table
+    showTablePlay(nickname, playedCards, handType);
+
+    if (playerOrder !== myOrder) {
+      isMyTurn = false;
+      disableActions();
+    }
+
+    renderOpponentPositions();
+  }
+
+  // --- player_passed ---
+  function onPlayerPassed(msg) {
+    var nickname = msg.nickname || '';
+    var playerOrder = msg.order;
+
+    // Store pass for this player
+    playerLastPlays[playerOrder] = {
+      cards: [],
+      handType: null,
+      passed: true
+    };
+
+    showTablePass(nickname);
+
+    if (playerOrder !== myOrder) {
+      isMyTurn = false;
+      disableActions();
+    }
+
+    // Update active player highlight
+    highlightActivePlayer(msg.nextOrder != null ? msg.nextOrder : -1);
+    renderOpponentPositions();
+  }
+
+  // --- round_reset ---
+  function onRoundReset(msg) {
+    clearTable();
+    lastPlay = null;
+    // Clear all opponent last-play displays
+    playerLastPlays = {};
+    if (msg.playerScores) {
+      playerScores = msg.playerScores;
+    }
+    currentTrickPoints = 0;
+    updateMyScoreDisplay();
+    updateTrickPointsDisplay();
+    if (msg.awardedPoints > 0) {
+      var awardedNickname = '';
+      for (var i = 0; i < players.length; i++) {
+        if (players[i].order === msg.awardedTo) {
+          awardedNickname = players[i].nickname;
+          break;
+        }
+      }
+      if (awardedNickname) {
+        showToast(awardedNickname + ' 得 ' + msg.awardedPoints + ' 分');
+      }
+    }
+    var starterNickname = msg.nickname || '';
+    currentTurnOrder = msg.order != null ? msg.order : -1;
+    highlightActivePlayer(currentTurnOrder);
+    renderOpponentPositions();
+
+    if (currentTurnOrder === myOrder) {
+      setStatus('新的一轮！轮到你了！', true);
+    } else {
+      setStatus('新的一轮，等待 ' + starterNickname + ' 出牌...');
+    }
+  }
+
+  // --- game_over ---
+  function onGameOver(msg) {
+    if (msg.playerScores) {
+      playerScores = msg.playerScores;
+    }
+    var title = '';
+    if (msg.winner && msg.winner.nickname) {
+      title = msg.winner.nickname + ' 获胜！';
+    } else {
+      title = msg.message || '游戏结束';
+    }
+    showGameResult(title, playerScores);
+  }
+
+  // --- player_ready ---
+  function onPlayerReady(msg) {
+    readyPlayers.add(msg.order);
+    renderWaiting(players, maxPlayers);
+    showToast('玩家已准备 (' + msg.readyCount + '/' + msg.totalCount + ')');
+  }
+
+  // --- back_to_waiting ---
+  function onBackToWaiting(msg) {
+    // Reset game state
+    gameStarted = false;
+    myHand = [];
+    isMyTurn = false;
+    lastPlay = null;
+    selectedIndices = new Set();
+    currentTurnOrder = -1;
+    bombZone = [];
+    bombZoneGroups = [];
+    playerLastPlays = {};
+    playerScores = {};
+    currentTrickPoints = 0;
+    myReady = false;
+    myVoted = false;
+    dealerOrder = -1;
+    declaredCard = null;
+    teammateCardId = null;
+    readyPlayers = new Set();
+
+    // Update players list
+    players = msg.players || [];
+
+    // Reset UI
+    gameArea.classList.add('hidden');
+    waitingArea.classList.remove('hidden');
+    gameOverOverlay.classList.remove('active');
+    headerLandlord.style.display = 'none';
+    headerScore.style.display = 'none';
+    voteEndBtn.style.display = 'none';
+    voteEndBtn.disabled = false;
+    voteEndBtn.textContent = '投票结束';
+    readyBtn.disabled = false;
+    readyBtn.textContent = '准备';
+    declaredCardDisplay.classList.remove('active');
+    declareOverlay.classList.remove('active');
+    clearTable();
+    resetRecommend();
+
+    renderWaiting(players, maxPlayers);
+    showToast('回到准备界面');
+  }
+
+  // --- vote_end_update ---
+  function onVoteEndUpdate(msg) {
+    showToast(msg.nickname + ' 投票结束 (' + msg.voteCount + '/' + msg.totalCount + ')');
+  }
+
+  // --- game_ended_by_vote ---
+  function onGameEndedByVote(msg) {
+    if (msg.playerScores) {
+      playerScores = msg.playerScores;
+    }
+    showGameResult('投票结束', playerScores);
+  }
+
+  // --- dealer_declare ---
+  function onDealerDeclare(msg) {
+    dealerOrder = msg.dealerOrder;
+    // Show declare UI
+    showDeclareUI();
+  }
+
+  // --- card_declared ---
+  function onCardDeclared(msg) {
+    declaredCard = { suit: msg.suit, rank: msg.rank };
+    // Show declared card in header
+    declaredCardText.textContent = msg.display;
+    declaredCardDisplay.classList.add('active');
+    declareOverlay.classList.remove('active');
+    showToast('庄家声明了 ' + msg.display);
+  }
+
+  // --- teammate_hint ---
+  function onTeammateHint(msg) {
+    if (msg.hasCard && msg.cardId) {
+      teammateCardId = msg.cardId;
+      renderHand();
+    }
+  }
+
+  // --- reconnected ---
+  function onReconnected(msg) {
+    // Hide disconnect overlay
+    disconnectOverlay.classList.remove('active');
+    gameOverOverlay.classList.remove('active');
+
+    // Restore state
+    myOrder = msg.you.order;
+    myHand = msg.hand || [];
+    players = msg.players || [];
+    playerScores = msg.playerScores || {};
+    currentTrickPoints = 0;
+    if (msg.mode) roomMode = msg.mode;
+    if (msg.dealerOrder != null) dealerOrder = msg.dealerOrder;
+    if (msg.declaredCard) declaredCard = msg.declaredCard;
+
+    // Sort hand
+    if (typeof sortHand === 'function') {
+      myHand = sortHand(myHand);
+    }
+
+    // Mark game as started and switch to game UI
+    gameStarted = true;
+    selectedIndices.clear();
+    playerLastPlays = {};
+    bombZone = [];
+    bombZoneGroups = [];
+    waitingArea.classList.add('hidden');
+    gameArea.classList.remove('hidden');
+
+    // Restore bonus cards to bomb zone if dealer
+    if (roomMode === 'dealer' && msg.bonusCardIds && msg.bonusCardIds.length > 0 && myOrder === dealerOrder) {
+      var bonusIds = msg.bonusCardIds;
+      var bonusCards = [];
+      for (var bi = 0; bi < bonusIds.length; bi++) {
+        var bid = bonusIds[bi];
+        if (bombZone.indexOf(bid) === -1) {
+          bombZone.push(bid);
+        }
+        for (var bj = 0; bj < myHand.length; bj++) {
+          if (myHand[bj].id === bid) {
+            bonusCards.push(myHand[bj]);
+            break;
+          }
+        }
+      }
+      if (bonusCards.length > 0) {
+        var ht = null;
+        if (typeof detectHandType === 'function') {
+          ht = detectHandType(bonusCards);
+        }
+        bombZoneGroups.push({ cardIds: bonusIds.slice(), handType: ht });
+      }
+    }
+
+    // Restore current turn
+    currentTurnOrder = msg.currentTurn != null ? msg.currentTurn : -1;
+
+    // Restore lastPlay
+    lastPlay = msg.lastPlay || null;
+
+    // Render everything
+    renderOpponentPositions();
+    renderHand();
+    updateMyScoreDisplay();
+    updateTrickPointsDisplay();
+    updateBombZoneButtons();
+    clearTable();
+
+    // Show vote-end button
+    voteEndBtn.style.display = '';
+    voteEndBtn.disabled = false;
+    voteEndBtn.textContent = '投票结束';
+    myVoted = false;
+
+    // If it's my turn, enable actions
+    if (msg.currentTurn === myOrder && msg.state === 'playing') {
+      isMyTurn = true;
+      enableActions();
+      setStatus('轮到你了！', true);
+    } else if (msg.state === 'declaring') {
+      isMyTurn = false;
+      disableActions();
+      if (myOrder === dealerOrder) {
+        setStatus('你是庄家！请声明牌...');
+      } else {
+        setStatus('等待庄家声明牌...');
+      }
+    } else {
+      isMyTurn = false;
+      disableActions();
+      var turnPlayer = '';
+      for (var i = 0; i < players.length; i++) {
+        if (players[i].order === msg.currentTurn) {
+          turnPlayer = players[i].nickname;
+          break;
+        }
+      }
+      setStatus('等待 ' + turnPlayer + ' 出牌...');
+    }
+
+    // Restore declared card display if applicable
+    if (roomMode === 'dealer' && declaredCard) {
+      declaredCardDisplay.classList.add('active');
+    }
+
+    showToast('已重新连接');
+  }
+
+  // --- player_disconnected ---
+  function onPlayerDisconnected(msg) {
+    // Mark player as disconnected in local state
+    for (var i = 0; i < players.length; i++) {
+      if (players[i].order === msg.order) {
+        players[i].disconnected = true;
+        break;
+      }
+    }
+    renderOpponentPositions();
+    showToast((msg.nickname || '玩家') + ' 断线了');
+  }
+
+  // --- player_reconnected ---
+  function onPlayerReconnected(msg) {
+    // Mark player as online in local state
+    for (var i = 0; i < players.length; i++) {
+      if (players[i].order === msg.order) {
+        players[i].disconnected = false;
+        break;
+      }
+    }
+    renderOpponentPositions();
+    showToast((msg.nickname || '玩家') + ' 重新连接了');
+  }
+
+  function showDeclareUI() {
+    declareOptions.innerHTML = '';
+    // Find all cards the dealer has exactly 2 of (by suit+rank combination)
+    var cardCounts = {};
+    for (var i = 0; i < myHand.length; i++) {
+      var c = myHand[i];
+      if (c.isJoker) continue;
+      if (c.suit === 'none') continue;
+      var key = c.suit + '-' + c.rank;
+      if (!cardCounts[key]) cardCounts[key] = { suit: c.suit, rank: c.rank, count: 0, display: '' };
+      cardCounts[key].count++;
+      if (typeof SUIT_SYMBOLS !== 'undefined' && SUIT_SYMBOLS[c.suit]) {
+        cardCounts[key].display = SUIT_SYMBOLS[c.suit] + c.display;
+      } else {
+        cardCounts[key].display = c.suit + c.display;
+      }
+    }
+    var options = [];
+    for (var key in cardCounts) {
+      if (cardCounts[key].count === 2) {
+        options.push(cardCounts[key]);
+      }
+    }
+    if (options.length === 0) {
+      var noOpt = document.createElement('div');
+      noOpt.style.color = '#e74c3c';
+      noOpt.textContent = '没有恰好有2张的牌可以声明';
+      declareOptions.appendChild(noOpt);
+      return;
+    }
+    for (var i = 0; i < options.length; i++) {
+      (function(opt) {
+        var btn = document.createElement('button');
+        btn.className = 'declare-option';
+        btn.textContent = opt.display;
+        btn.addEventListener('click', function() {
+          wsSend({ type: 'declare', suit: opt.suit, rank: opt.rank });
+          declareOverlay.classList.remove('active');
+        });
+        declareOptions.appendChild(btn);
+      })(options[i]);
+    }
+    declareOverlay.classList.add('active');
+  }
+
+  // ============= RENDERING: WAITING =============
+
+  function renderWaiting(playersList, max) {
+    waitingCount.textContent = '(' + playersList.length + '/' + max + ')';
+
+    playerListEl.innerHTML = '';
+    for (var i = 0; i < playersList.length; i++) {
+      var p = playersList[i];
+      var item = document.createElement('div');
+      item.className = 'player-list-item';
+      var nameSpan = document.createElement('span');
+      nameSpan.textContent = p.nickname || p;
+      item.appendChild(nameSpan);
+      if (i === 0) {
+        var badge = document.createElement('span');
+        badge.className = 'host-badge';
+        badge.textContent = '(房主)';
+        item.appendChild(badge);
+      }
+      // Ready status
+      var readySpan = document.createElement('span');
+      readySpan.className = 'ready-status';
+      if (readyPlayers.has(p.order)) {
+        readySpan.className += ' ready';
+        readySpan.textContent = '已准备';
+      } else {
+        readySpan.className += ' not-ready';
+        readySpan.textContent = '未准备';
+      }
+      item.appendChild(readySpan);
+      playerListEl.appendChild(item);
+    }
+  }
+
+  // ============= PLAYER POSITION ASSIGNMENT =============
+
+  function getOpponentPositions() {
+    // Returns an object: { left: [], top: [], right: [] }
+    // Each array contains player objects in appropriate positions relative to "me"
+    var others = players.filter(function(p) { return p.order !== myOrder; });
+    var n = others.length; // number of opponents
+
+    // Sort others by order relative to me (clockwise)
+    others.sort(function(a, b) {
+      var aRel = (a.order - myOrder + players.length) % players.length;
+      var bRel = (b.order - myOrder + players.length) % players.length;
+      return aRel - bRel;
+    });
+
+    var positions = { left: [], top: [], right: [] };
+
+    if (n === 1) {
+      // 2 players: other at top
+      positions.top = [others[0]];
+    } else if (n === 2) {
+      // 3 players: one left, one right
+      positions.left = [others[0]];
+      positions.right = [others[1]];
+    } else if (n === 3) {
+      // 4 players: left, top, right
+      positions.left = [others[0]];
+      positions.top = [others[1]];
+      positions.right = [others[2]];
+    } else if (n >= 4) {
+      // 5 players: left, top-left, top-right, right
+      positions.left = [others[0]];
+      positions.top = [others[1], others[2]];
+      positions.right = [others[3]];
+      // If more than 4 opponents, put extras in top
+      for (var i = 4; i < n; i++) {
+        positions.top.push(others[i]);
+      }
+    }
+
+    return positions;
+  }
+
+  // ============= RENDERING: OPPONENT POSITIONS =============
+
+  function renderOpponentPositions() {
+    var positions = getOpponentPositions();
+
+    opponentsLeft.innerHTML = '';
+    opponentsTop.innerHTML = '';
+    opponentsRight.innerHTML = '';
+
+    for (var i = 0; i < positions.left.length; i++) {
+      opponentsLeft.appendChild(createOpponentElement(positions.left[i]));
+    }
+    for (var i = 0; i < positions.top.length; i++) {
+      opponentsTop.appendChild(createOpponentElement(positions.top[i]));
+    }
+    for (var i = 0; i < positions.right.length; i++) {
+      opponentsRight.appendChild(createOpponentElement(positions.right[i]));
+    }
+  }
+
+  function createOpponentElement(player) {
+    var div = document.createElement('div');
+    div.className = 'opponent-pos';
+    div.dataset.order = player.order;
+    if (player.order === currentTurnOrder) {
+      div.classList.add('active');
+    }
+
+    // Header row: name + landlord badge + card count
+    var headerDiv = document.createElement('div');
+    headerDiv.className = 'op-header';
+
+    var nameSpan = document.createElement('span');
+    nameSpan.className = 'op-name';
+    nameSpan.textContent = player.nickname;
+    if (player.disconnected) {
+      nameSpan.textContent = player.nickname + ' (断线)';
+      nameSpan.style.opacity = '0.5';
+    }
+    headerDiv.appendChild(nameSpan);
+
+    if (player.isLandlord) {
+      var landlordSpan = document.createElement('span');
+      landlordSpan.className = 'op-landlord';
+      landlordSpan.textContent = '\u2605';
+      headerDiv.appendChild(landlordSpan);
+    }
+
+    if (roomMode === 'dealer' && player.order === dealerOrder) {
+      var dealerSpan = document.createElement('span');
+      dealerSpan.className = 'dealer-badge';
+      dealerSpan.textContent = '(庄)';
+      headerDiv.appendChild(dealerSpan);
+    }
+
+    var countSpan = document.createElement('span');
+    countSpan.className = 'op-count';
+    countSpan.textContent = (player.cardCount != null ? player.cardCount : '?') + '张';
+    headerDiv.appendChild(countSpan);
+
+    div.appendChild(headerDiv);
+
+    var scoreSpan = document.createElement('div');
+    scoreSpan.className = 'op-score';
+    var score = playerScores[player.order] != null ? playerScores[player.order] : 0;
+    scoreSpan.textContent = '得分: ' + score;
+    div.appendChild(scoreSpan);
+
+    // Last play display
+    var lastPlayData = playerLastPlays[player.order];
+    if (lastPlayData) {
+      if (lastPlayData.passed) {
+        var passMsg = document.createElement('div');
+        passMsg.className = 'op-pass-msg';
+        passMsg.textContent = '不出';
+        div.appendChild(passMsg);
+      } else if (lastPlayData.cards && lastPlayData.cards.length > 0) {
+        var cardsDiv = document.createElement('div');
+        cardsDiv.className = 'op-last-play';
+        for (var i = 0; i < lastPlayData.cards.length; i++) {
+          var cardEl = createCardElement(lastPlayData.cards[i], i, 'tiny');
+          cardsDiv.appendChild(cardEl);
+        }
+        div.appendChild(cardsDiv);
+      }
+    }
+
+    return div;
+  }
+
+  function highlightActivePlayer(order) {
+    currentTurnOrder = order;
+    // Re-render opponent positions to update active state
+    renderOpponentPositions();
+  }
+
+  function updatePlayerCardCount(order, count) {
+    for (var i = 0; i < players.length; i++) {
+      if (players[i].order === order) {
+        players[i].cardCount = count;
+        break;
+      }
+    }
+  }
+
+  // ============= RENDERING: TABLE =============
+
+  function showTablePlay(nickname, cards, handType) {
+    tablePassMsg.textContent = '';
+
+    var typeName = '';
+    if (handType && typeof HAND_TYPE_NAMES !== 'undefined' && HAND_TYPE_NAMES[handType.type]) {
+      typeName = HAND_TYPE_NAMES[handType.type];
+    }
+
+    tablePlayInfo.innerHTML = '';
+    var infoSpan = document.createElement('span');
+    infoSpan.innerHTML = '<span class="play-name">' + escapeHtml(nickname) + '</span> 出牌';
+    if (typeName) {
+      infoSpan.innerHTML += ': <span class="play-type">' + escapeHtml(typeName) + '</span>';
+    }
+    tablePlayInfo.appendChild(infoSpan);
+
+    tableCards.innerHTML = '';
+    for (var i = 0; i < cards.length; i++) {
+      var el = createCardElement(cards[i], i, 'small');
+      tableCards.appendChild(el);
+    }
+  }
+
+  function showTablePass(nickname) {
+    tablePlayInfo.innerHTML = '';
+    tableCards.innerHTML = '';
+    tablePassMsg.textContent = escapeHtml(nickname) + ' 不出';
+  }
+
+  function clearTable() {
+    tablePlayInfo.innerHTML = '';
+    tableCards.innerHTML = '';
+    tablePassMsg.textContent = '';
+  }
+
+  // ============= RENDERING: HAND =============
+
+  function renderHand() {
+    handCardsEl.innerHTML = '';
+
+    // Clean up invalid selected indices
+    var validIndices = new Set();
+    selectedIndices.forEach(function(idx) {
+      if (idx >= 0 && idx < myHand.length) {
+        validIndices.add(idx);
+      }
+    });
+    selectedIndices = validIndices;
+
+    var bombZoneIds = new Set(bombZone);
+    var normalCards = [];
+    var bombCards = [];
+
+    myHand.forEach(function(card, index) {
+      if (bombZoneIds.has(card.id)) {
+        bombCards.push({ card: card, index: index });
+      } else {
+        normalCards.push({ card: card, index: index });
+      }
+    });
+
+    // Render normal cards (margins set by adjustHandOverlap after render)
+    normalCards.forEach(function(entry) {
+      var card = entry.card;
+      var index = entry.index;
+      var el = createCardElement(card, index, false);
+      if (selectedIndices.has(index)) {
+        el.classList.add('selected');
+      }
+      if (teammateCardId && card.id === teammateCardId) {
+        el.classList.add('teammate-highlight');
+      }
+
+      // Drag-select: mousedown
+      el.addEventListener('mousedown', function(e) {
+        if (!gameStarted) return;
+        e.preventDefault();
+        isDragging = true;
+        dragStartIndex = index;
+        dragVisitedIndices = new Set();
+        dragVisitedIndices.add(index);
+        if (selectedIndices.has(index)) {
+          dragMode = 'deselect';
+          selectedIndices.delete(index);
+        } else {
+          dragMode = 'select';
+          selectedIndices.add(index);
+        }
+        applyDragVisual(el, index);
+      });
+
+      // Drag-select: mouseenter
+      el.addEventListener('mouseenter', function() {
+        if (!isDragging || !gameStarted) return;
+        if (dragVisitedIndices.has(index)) return;
+        dragVisitedIndices.add(index);
+        if (dragMode === 'select') {
+          selectedIndices.add(index);
+        } else {
+          selectedIndices.delete(index);
+        }
+        applyDragVisual(el, index);
+      });
+
+      // Drag-select: touchstart
+      el.addEventListener('touchstart', function(e) {
+        if (!gameStarted) return;
+        e.preventDefault();
+        isDragging = true;
+        dragStartIndex = index;
+        dragVisitedIndices = new Set();
+        dragVisitedIndices.add(index);
+        if (selectedIndices.has(index)) {
+          dragMode = 'deselect';
+          selectedIndices.delete(index);
+        } else {
+          dragMode = 'select';
+          selectedIndices.add(index);
+        }
+        applyDragVisual(el, index);
+      }, { passive: false });
+
+      // Click fallback (for non-drag clicks)
+      el.addEventListener('click', function(e) {
+        if (isDragging) return;
+      });
+
+      handCardsEl.appendChild(el);
+    });
+
+    // Render bomb zone if there are cards in it
+    if (bombCards.length > 0) {
+      var separator = document.createElement('div');
+      separator.className = 'bomb-zone-separator';
+      handCardsEl.appendChild(separator);
+
+      var rightSection = document.createElement('div');
+      rightSection.style.display = 'flex';
+      rightSection.style.flexDirection = 'column';
+      rightSection.style.alignItems = 'center';
+
+      var cardRow = document.createElement('div');
+      cardRow.style.display = 'flex';
+      cardRow.style.alignItems = 'flex-end';
+
+      if (bombCards.length > 0) {
+        var header = document.createElement('div');
+        header.className = 'bomb-zone-header';
+        cardRow.appendChild(header);
+      }
+
+      // Build a map from card id to { card, index } for quick lookup
+      var bombCardMap = {};
+      bombCards.forEach(function(entry) { bombCardMap[entry.card.id] = entry; });
+
+      // Separate groups into non-bomb and bomb groups
+      var nonBombGroups = [];
+      var bombGroupsSorted = [];
+      var groupedCardIds = new Set();
+      for (var gi = 0; gi < bombZoneGroups.length; gi++) {
+        var grp = bombZoneGroups[gi];
+        var activeIds = grp.cardIds.filter(function(id) { return bombZoneIds.has(id); });
+        if (activeIds.length === 0) continue;
+        activeIds.forEach(function(id) { groupedCardIds.add(id); });
+        var isBomb = grp.handType && grp.handType.bombLevel != null;
+        if (isBomb) {
+          bombGroupsSorted.push({ cardIds: activeIds, handType: grp.handType });
+        } else {
+          nonBombGroups.push({ cardIds: activeIds, handType: grp.handType });
+        }
+      }
+
+      // Orphans
+      var orphanIds = bombCards.filter(function(e) { return !groupedCardIds.has(e.card.id); }).map(function(e) { return e.card.id; });
+      if (orphanIds.length > 0) {
+        nonBombGroups.push({ cardIds: orphanIds, handType: null });
+      }
+
+      // Sort bomb groups by bombLevel ascending, then rank ascending
+      bombGroupsSorted.sort(function(a, b) {
+        var lvA = a.handType.bombLevel;
+        var lvB = b.handType.bombLevel;
+        if (lvA !== lvB) return lvA - lvB;
+        return a.handType.rank - b.handType.rank;
+      });
+
+      var orderedGroups = nonBombGroups.concat(bombGroupsSorted);
+
+      // Helper to create a bomb zone card element
+      function createBombCardEl(card, index) {
+        var el = createCardElement(card, index, false);
+        el.classList.add('bomb-zone-card');
+        if (selectedIndices.has(index)) {
+          el.classList.add('selected');
+        }
+
+        el.addEventListener('mousedown', function(e) {
+          if (!gameStarted) return;
+          e.preventDefault();
+          isDragging = true;
+          dragStartIndex = index;
+          dragVisitedIndices = new Set();
+          dragVisitedIndices.add(index);
+          if (selectedIndices.has(index)) {
+            dragMode = 'deselect';
+            selectedIndices.delete(index);
+          } else {
+            dragMode = 'select';
+            selectedIndices.add(index);
+          }
+          applyDragVisual(el, index);
+        });
+
+        el.addEventListener('mouseenter', function() {
+          if (!isDragging || !gameStarted) return;
+          if (dragVisitedIndices.has(index)) return;
+          dragVisitedIndices.add(index);
+          if (dragMode === 'select') {
+            selectedIndices.add(index);
+          } else {
+            selectedIndices.delete(index);
+          }
+          applyDragVisual(el, index);
+        });
+
+        el.addEventListener('touchstart', function(e) {
+          if (!gameStarted) return;
+          e.preventDefault();
+          isDragging = true;
+          dragStartIndex = index;
+          dragVisitedIndices = new Set();
+          dragVisitedIndices.add(index);
+          if (selectedIndices.has(index)) {
+            dragMode = 'deselect';
+            selectedIndices.delete(index);
+          } else {
+            dragMode = 'select';
+            selectedIndices.add(index);
+          }
+          applyDragVisual(el, index);
+        }, { passive: false });
+
+        el.addEventListener('click', function(e) {
+          if (isDragging) return;
+        });
+
+        return el;
+      }
+
+      // Render groups with gaps between them
+      orderedGroups.forEach(function(grp, groupIdx) {
+        if (groupIdx > 0) {
+          var gap = document.createElement('div');
+          gap.style.width = '8px';
+          gap.style.flexShrink = '0';
+          cardRow.appendChild(gap);
+        }
+
+        var groupContainer = document.createElement('div');
+        groupContainer.className = 'bomb-zone-group';
+
+        var groupEntries = grp.cardIds
+          .map(function(id) { return bombCardMap[id]; })
+          .filter(function(e) { return e != null; })
+          .sort(function(a, b) { return a.index - b.index; });
+
+        groupEntries.forEach(function(entry) {
+          var el = createBombCardEl(entry.card, entry.index);
+          groupContainer.appendChild(el);
+        });
+
+        cardRow.appendChild(groupContainer);
+      });
+
+      rightSection.appendChild(cardRow);
+      handCardsEl.appendChild(rightSection);
+    }
+
+    validatePlayButton();
+    updateBombZoneButtons();
+    adjustHandOverlap();
+  }
+
+  // ============= DRAG-SELECT HELPERS =============
+
+  function applyDragVisual(el, index) {
+    if (selectedIndices.has(index)) {
+      el.classList.add('selected');
+    } else {
+      el.classList.remove('selected');
+    }
+  }
+
+  function finishDrag() {
+    if (!isDragging) return;
+    isDragging = false;
+    dragStartIndex = null;
+    dragMode = null;
+    dragVisitedIndices = new Set();
+
+    // Update state without full re-render
+    resetRecommend();
+    validatePlayButton();
+    updateBombZoneButtons();
+  }
+
+  // Global mouseup handler for drag-select
+  document.addEventListener('mouseup', function() {
+    finishDrag();
+  });
+
+  // Global touchmove handler for drag-select
+  document.addEventListener('touchmove', function(e) {
+    if (!isDragging) return;
+    e.preventDefault();
+    var touch = e.touches[0];
+    var target = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (!target) return;
+    var cardEl = target.closest('.hand-cards .card');
+    if (!cardEl) return;
+    var indexStr = cardEl.getAttribute('data-index');
+    if (indexStr === null) return;
+    var index = parseInt(indexStr, 10);
+    if (dragVisitedIndices.has(index)) return;
+    dragVisitedIndices.add(index);
+    if (dragMode === 'select') {
+      selectedIndices.add(index);
+    } else {
+      selectedIndices.delete(index);
+    }
+    applyDragVisual(cardEl, index);
+  }, { passive: false });
+
+  // Global touchend handler for drag-select
+  document.addEventListener('touchend', function() {
+    finishDrag();
+  });
+
+  // ============= CARD ELEMENT CREATION =============
+
+  function createCardElement(card, index, sizeClass) {
+    var div = document.createElement('div');
+    div.className = 'card';
+    if (sizeClass === 'small') {
+      div.classList.add('small');
+    } else if (sizeClass === 'tiny') {
+      div.classList.add('tiny');
+    }
+    div.setAttribute('data-index', index);
+
+    if (card.isJoker) {
+      div.classList.add(card.rank === 'joker_big' ? 'joker-red' : 'joker-black');
+    } else {
+      if (typeof SUIT_COLORS !== 'undefined' && SUIT_COLORS[card.suit]) {
+        div.classList.add(SUIT_COLORS[card.suit]);
+      }
+    }
+    if (card.isRedHeart5) {
+      div.classList.add('heart5-special');
+    }
+    if (card.suit === 'none') {
+      div.classList.add('bonus-card');
+    }
+
+    // Top-left: rank + suit
+    var tl = document.createElement('div');
+    tl.className = 'card-tl';
+    var rankSpan = document.createElement('span');
+    rankSpan.className = 'card-rank';
+    var suitSmall = document.createElement('span');
+    suitSmall.className = 'card-suit-small';
+
+    if (card.isJoker) {
+      rankSpan.textContent = card.rank === 'joker_big' ? '大' : '小';
+      suitSmall.textContent = '王';
+    } else if (card.suit === 'none') {
+      rankSpan.textContent = '★';
+      suitSmall.textContent = '';
+    } else {
+      rankSpan.textContent = card.display;
+      if (typeof SUIT_SYMBOLS !== 'undefined' && SUIT_SYMBOLS[card.suit]) {
+        suitSmall.textContent = SUIT_SYMBOLS[card.suit];
+      }
+    }
+    tl.appendChild(rankSpan);
+    tl.appendChild(suitSmall);
+    div.appendChild(tl);
+
+    // Center
+    var center = document.createElement('div');
+    center.className = 'card-center';
+    if (card.isJoker) {
+      center.classList.add('joker-text');
+      center.textContent = card.rank === 'joker_big' ? '大王' : '小王';
+    } else if (card.suit === 'none') {
+      center.textContent = '♛';
+    } else {
+      if (typeof SUIT_SYMBOLS !== 'undefined' && SUIT_SYMBOLS[card.suit]) {
+        center.textContent = SUIT_SYMBOLS[card.suit];
+      }
+    }
+    div.appendChild(center);
+
+    return div;
+  }
+
+  // ============= BOMB ZONE LOGIC =============
+
+  function canMoveSelectedToBombZone() {
+    if (selectedIndices.size === 0) return false;
+    var bombZoneIds = new Set(bombZone);
+    var selectedLeft = [];
+    selectedIndices.forEach(function(idx) {
+      var card = myHand[idx];
+      if (card && !bombZoneIds.has(card.id)) {
+        selectedLeft.push(card);
+      }
+    });
+    if (selectedLeft.length === 0) return false;
+    if (typeof detectHandType !== 'function') return false;
+    var ht = detectHandType(selectedLeft);
+    return ht !== null;
+  }
+
+  function moveSelectedToBombZone() {
+    var bombZoneIds = new Set(bombZone);
+    var toMove = [];
+    var toMoveCards = [];
+    selectedIndices.forEach(function(idx) {
+      var card = myHand[idx];
+      if (card && !bombZoneIds.has(card.id)) {
+        toMove.push(card.id);
+        toMoveCards.push(card);
+      }
+    });
+    for (var i = 0; i < toMove.length; i++) {
+      if (bombZone.indexOf(toMove[i]) === -1) {
+        bombZone.push(toMove[i]);
+      }
+    }
+    if (toMove.length > 0 && typeof detectHandType === 'function') {
+      var ht = detectHandType(toMoveCards);
+      bombZoneGroups.push({ cardIds: toMove.slice(), handType: ht });
+    }
+    selectedIndices = new Set();
+    resetRecommend();
+    renderHand();
+    renderSFNotification();
+    validatePlayButton();
+    updateBombZoneButtons();
+  }
+
+  function removeSelectedFromBombZone() {
+    var bombZoneIds = new Set(bombZone);
+    var toRemove = new Set();
+    selectedIndices.forEach(function(idx) {
+      var card = myHand[idx];
+      if (card && bombZoneIds.has(card.id)) {
+        if (card.id.indexOf('bonus-') === 0) return; // bonus cards cannot be removed
+        toRemove.add(card.id);
+      }
+    });
+    bombZone = bombZone.filter(function(id) { return !toRemove.has(id); });
+    for (var i = bombZoneGroups.length - 1; i >= 0; i--) {
+      var group = bombZoneGroups[i];
+      group.cardIds = group.cardIds.filter(function(id) { return !toRemove.has(id); });
+      if (group.cardIds.length === 0) {
+        bombZoneGroups.splice(i, 1);
+      }
+    }
+    selectedIndices = new Set();
+    resetRecommend();
+    renderHand();
+    renderSFNotification();
+    validatePlayButton();
+    updateBombZoneButtons();
+  }
+
+  function clearBombZone() {
+    // Keep bonus cards in bomb zone
+    var bonusIds = [];
+    var bonusGroup = null;
+    for (var i = 0; i < bombZone.length; i++) {
+      if (bombZone[i].indexOf('bonus-') === 0) {
+        bonusIds.push(bombZone[i]);
+      }
+    }
+    for (var i = 0; i < bombZoneGroups.length; i++) {
+      var g = bombZoneGroups[i];
+      var isBonus = g.cardIds.length > 0 && g.cardIds[0].indexOf('bonus-') === 0;
+      if (isBonus) { bonusGroup = g; break; }
+    }
+    bombZone = bonusIds;
+    bombZoneGroups = bonusGroup ? [bonusGroup] : [];
+    selectedIndices = new Set();
+    resetRecommend();
+    renderHand();
+    renderSFNotification();
+    validatePlayButton();
+    updateBombZoneButtons();
+  }
+
+  function updateBombZoneButtons() {
+    if (!bombZoneActions) return;
+    bombZoneActions.innerHTML = '';
+
+    var bombZoneIds = new Set(bombZone);
+    var hasSelectedBombCards = false;
+    selectedIndices.forEach(function(idx) {
+      var card = myHand[idx];
+      if (card && bombZoneIds.has(card.id) && card.id.indexOf('bonus-') !== 0) {
+        hasSelectedBombCards = true;
+      }
+    });
+
+    var showMoveBtn = gameStarted && canMoveSelectedToBombZone();
+    var showRemoveBtn = gameStarted && hasSelectedBombCards;
+    var showClearBtn = gameStarted && bombZone.length > 0;
+
+    if (showMoveBtn) {
+      var moveBtn = document.createElement('button');
+      moveBtn.className = 'bomb-zone-action-btn';
+      moveBtn.textContent = '加入右侧';
+      moveBtn.addEventListener('click', function() { moveSelectedToBombZone(); });
+      bombZoneActions.appendChild(moveBtn);
+    }
+
+    if (showRemoveBtn) {
+      var removeBtn = document.createElement('button');
+      removeBtn.className = 'bomb-zone-action-btn';
+      removeBtn.textContent = '移出右侧';
+      removeBtn.addEventListener('click', function() { removeSelectedFromBombZone(); });
+      bombZoneActions.appendChild(removeBtn);
+    }
+
+    if (showClearBtn) {
+      var clearBtn = document.createElement('button');
+      clearBtn.className = 'bomb-zone-action-btn';
+      clearBtn.textContent = '清除右侧';
+      clearBtn.addEventListener('click', function() { clearBombZone(); });
+      bombZoneActions.appendChild(clearBtn);
+    }
+  }
+
+  // ============= SF NOTIFICATION =============
+
+  function renderSFNotification() {
+    if (!sfNotification) return;
+    sfNotification.innerHTML = '';
+
+    if (typeof detectStraightFlushes !== 'function') return;
+
+    // Detect SFs from cards NOT in bomb zone
+    var bombZoneIds = new Set(bombZone);
+    var availableHand = myHand.filter(function(c) { return !bombZoneIds.has(c.id); });
+    var sfs = detectStraightFlushes(availableHand);
+
+    if (sfs.length === 0) {
+      var btn = document.createElement('button');
+      btn.className = 'sf-toggle-btn';
+      btn.textContent = '同花顺 (无)';
+      btn.disabled = true;
+      sfNotification.appendChild(btn);
+      return;
+    }
+
+    for (var si = 0; si < sfs.length; si++) {
+      (function(sf) {
+        var btn = document.createElement('button');
+        btn.className = 'sf-toggle-btn';
+        var suitSymbol = (typeof SUIT_SYMBOLS !== 'undefined' && SUIT_SYMBOLS[sf.suit]) ? SUIT_SYMBOLS[sf.suit] : sf.suit;
+        btn.textContent = suitSymbol + sf.startRank + '-' + sf.endRank;
+        btn.addEventListener('click', function() {
+          if (!gameStarted) return;
+          var sfCardIds = new Set(sf.cards.map(function(c) { return c.id; }));
+          selectedIndices = new Set();
+          myHand.forEach(function(c, i) {
+            if (sfCardIds.has(c.id)) {
+              selectedIndices.add(i);
+            }
+          });
+          resetRecommend();
+          renderHand();
+          validatePlayButton();
+          updateBombZoneButtons();
+        });
+        sfNotification.appendChild(btn);
+      })(sfs[si]);
+    }
+  }
+
+  // ============= ACTION BUTTONS =============
+
+  playBtn.addEventListener('click', function() {
+    if (!isMyTurn) return;
+    if (selectedIndices.size === 0) return;
+
+    var selectedCards = getSelectedCards();
+
+    // Client-side pre-validation
+    if (typeof detectHandType === 'function') {
+      var ht = detectHandType(selectedCards);
+      if (!ht) {
+        showToast('无效的出牌组合');
+        return;
+      }
+
+      // If there's a last play, check if we can beat it
+      if (lastPlay && lastPlay.handType) {
+        if (typeof canBeat === 'function' && !canBeat(ht, lastPlay.handType)) {
+          showToast('打不过上家');
+          return;
+        }
+      }
+    }
+
+    // Send play to server
+    var cardIds = selectedCards.map(function(c) { return c.id; });
+
+    // Bonus cards can only be played as their own group
+    var hasBonusCard = false;
+    var hasNormalCard = false;
+    for (var i = 0; i < cardIds.length; i++) {
+      if (cardIds[i].indexOf('bonus-') === 0) {
+        hasBonusCard = true;
+      } else {
+        hasNormalCard = true;
+      }
+    }
+    if (hasBonusCard && hasNormalCard) {
+      showToast('特殊牌不能和普通牌一起出');
+      return;
+    }
+
+    wsSend({ type: 'play', cardIds: cardIds });
+
+    isMyTurn = false;
+    disableActions();
+    setStatus('等待其他玩家...');
+  });
+
+  passBtn.addEventListener('click', function() {
+    if (!isMyTurn) return;
+    if (!lastPlay) {
+      showToast('自由出牌回合不能不出');
+      return;
+    }
+
+    wsSend({ type: 'pass' });
+
+    isMyTurn = false;
+    disableActions();
+    setStatus('等待其他玩家...');
+  });
+
+  recommendBtn.addEventListener('click', function() {
+    if (!gameStarted) return;
+    if (typeof buildRecommendCandidates !== 'function') {
+      showToast('推荐功能不可用');
+      return;
+    }
+
+    var opponentType = lastPlay ? lastPlay.handType : null;
+    var hasSelection = selectedIndices.size > 0;
+
+    // Determine mode transitions
+    if (hasSelection && recommendMode !== 'selection') {
+      // Enter selection-based recommend mode
+      if (typeof buildSelectionRecommendCandidates === 'function') {
+        recommendMode = 'selection';
+        selectionRecommendIndex = 0;
+        selectionRecommendCandidatesCache = buildSelectionRecommendCandidates(myHand, opponentType, selectedIndices);
+
+        if (selectionRecommendCandidatesCache && selectionRecommendCandidatesCache.length > 0) {
+          var candidate = selectionRecommendCandidatesCache[selectionRecommendIndex];
+          selectedIndices = new Set();
+          var recIds = new Set(candidate.cards.map(function(c) { return c.id; }));
+          myHand.forEach(function(c, i) { if (recIds.has(c.id)) selectedIndices.add(i); });
+          recommendBtn.textContent = '补牌 (' + (selectionRecommendIndex + 1) + '/' + selectionRecommendCandidatesCache.length + ')';
+          selectionRecommendIndex++;
+          renderHand();
+          validatePlayButton();
+          updateBombZoneButtons();
+          return;
+        } else {
+          recommendMode = 'normal';
+          showToast('选中的牌无法组合出牌');
+        }
+      }
+    } else if (recommendMode === 'selection') {
+      // Already in selection mode, cycle through
+      if (selectionRecommendCandidatesCache && selectionRecommendIndex < selectionRecommendCandidatesCache.length) {
+        var candidate = selectionRecommendCandidatesCache[selectionRecommendIndex];
+        selectedIndices = new Set();
+        var recIds = new Set(candidate.cards.map(function(c) { return c.id; }));
+        myHand.forEach(function(c, i) { if (recIds.has(c.id)) selectedIndices.add(i); });
+        recommendBtn.textContent = '补牌 (' + (selectionRecommendIndex + 1) + '/' + selectionRecommendCandidatesCache.length + ')';
+        selectionRecommendIndex++;
+        renderHand();
+        validatePlayButton();
+        updateBombZoneButtons();
+        return;
+      } else {
+        // Finished cycling selection candidates, switch to normal mode
+        recommendMode = 'normal';
+        selectionRecommendCandidatesCache = null;
+        selectionRecommendIndex = 0;
+        recommendIndex = 0;
+        recommendCandidatesCache = null;
+      }
+    }
+
+    // Normal mode
+    recommendMode = 'normal';
+
+    // Build or reuse cached candidates
+    if (!recommendCandidatesCache) {
+      recommendCandidatesCache = buildRecommendCandidates(myHand, opponentType);
+      recommendIndex = 0;
+    }
+
+    if (recommendCandidatesCache.length === 0) {
+      showToast(lastPlay ? '要不起！' : '没有可出的牌');
+      recommendBtn.textContent = '推荐';
+      return;
+    }
+
+    // Cycle through candidates
+    var candidate = recommendCandidatesCache[recommendIndex];
+
+    // Select the recommended cards
+    selectedIndices = new Set();
+    var candidateIds = new Set(candidate.cards.map(function(c) { return c.id; }));
+    for (var i = 0; i < myHand.length; i++) {
+      if (candidateIds.has(myHand[i].id)) {
+        selectedIndices.add(i);
+      }
+    }
+    renderHand();
+
+    // Update button label
+    recommendBtn.textContent = '推荐 (' + (recommendIndex + 1) + '/' + recommendCandidatesCache.length + ')';
+
+    // Advance index for next click
+    recommendIndex = (recommendIndex + 1) % recommendCandidatesCache.length;
+  });
+
+  clearSelBtn.addEventListener('click', function() {
+    if (!gameStarted) return;
+    selectedIndices = new Set();
+    resetRecommend();
+    renderHand();
+    validatePlayButton();
+    updateBombZoneButtons();
+  });
+
+  function resetRecommend() {
+    recommendIndex = 0;
+    recommendCandidatesCache = null;
+    recommendMode = 'normal';
+    selectionRecommendCandidatesCache = null;
+    selectionRecommendIndex = 0;
+    if (recommendBtn) {
+      recommendBtn.textContent = '推荐';
+    }
+  }
+
+  function enableActions() {
+    playBtn.disabled = false;
+    passBtn.disabled = !lastPlay;
+    recommendBtn.disabled = false;
+    clearSelBtn.disabled = false;
+    validatePlayButton();
+  }
+
+  function disableActions() {
+    playBtn.disabled = true;
+    passBtn.disabled = true;
+    recommendBtn.disabled = !gameStarted;
+    clearSelBtn.disabled = !gameStarted;
+  }
+
+  function validatePlayButton() {
+    if (!isMyTurn) {
+      playBtn.disabled = true;
+      return;
+    }
+
+    if (selectedIndices.size === 0) {
+      playBtn.disabled = true;
+      return;
+    }
+
+    if (typeof detectHandType === 'function') {
+      var selectedCards = getSelectedCards();
+      var ht = detectHandType(selectedCards);
+      if (!ht) {
+        playBtn.disabled = true;
+        return;
+      }
+
+      if (lastPlay && lastPlay.handType && typeof canBeat === 'function') {
+        if (!canBeat(ht, lastPlay.handType)) {
+          playBtn.disabled = true;
+          return;
+        }
+      }
+    }
+
+    playBtn.disabled = false;
+  }
+
+  function updateMyScoreDisplay() {
+    if (!headerScore) return;
+    var myScore = playerScores[myOrder] != null ? playerScores[myOrder] : 0;
+    headerScore.textContent = '得分: ' + myScore;
+    headerScore.style.display = '';
+  }
+
+  function updateTrickPointsDisplay() {
+    if (!trickPointsDisplay) return;
+    if (currentTrickPoints > 0) {
+      trickPointsDisplay.textContent = '本轮分数: ' + currentTrickPoints;
+    } else {
+      trickPointsDisplay.textContent = '';
+    }
+  }
+
+  // ============= STATUS =============
+
+  function setStatus(text, isYourTurn) {
+    statusText.textContent = text;
+    if (isYourTurn) {
+      statusText.classList.add('your-turn');
+    } else {
+      statusText.classList.remove('your-turn');
+    }
+  }
+
+  // ============= HELPERS =============
+
+  function getSelectedCards() {
+    var cards = [];
+    selectedIndices.forEach(function(idx) {
+      if (idx >= 0 && idx < myHand.length) {
+        cards.push(myHand[idx]);
+      }
+    });
+    return cards;
+  }
+
+  function wsSend(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(obj));
+    }
+  }
+
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(str));
+    return div.innerHTML;
+  }
+
+  // ============= TOAST =============
+
+  var toastTimer = null;
+  function showToast(message, duration) {
+    duration = duration || 2500;
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      toastEl.classList.remove('show');
+    }, duration);
+  }
+
+  // ============= GAME OVER =============
+
+  var myRestarted = false;
+
+  function restoreActionBar() {
+    // Remove restart UI elements
+    var restartBtn = document.getElementById('restartActionBtn');
+    var exitBtn2 = document.getElementById('exitActionBtn');
+    if (restartBtn) restartBtn.remove();
+    if (exitBtn2) exitBtn2.remove();
+
+    // Show original buttons
+    playBtn.style.display = '';
+    document.getElementById('recommendBtn').style.display = '';
+    passBtn.style.display = '';
+    document.getElementById('clearSelBtn').style.display = '';
+    var sfn = document.getElementById('sfNotification');
+    if (sfn) sfn.style.display = '';
+  }
+
+  function showGameResult(message, scores) {
+    isMyTurn = false;
+    myRestarted = false;
+    disableActions();
+
+    // Show result in the table center area
+    var tc = document.getElementById('tableCenter');
+    tc.innerHTML = '';
+
+    var result = document.createElement('div');
+    result.className = 'game-result';
+
+    var title = document.createElement('div');
+    title.className = 'game-result-title';
+    title.textContent = message;
+    result.appendChild(title);
+
+    if (scores) {
+      var scoresDiv = document.createElement('div');
+      scoresDiv.className = 'game-result-scores';
+      for (var i = 0; i < players.length; i++) {
+        var p = players[i];
+        var item = document.createElement('span');
+        item.className = 'score-item';
+        var sc = scores[p.order] != null ? scores[p.order] : 0;
+        item.innerHTML = escapeHtml(p.nickname) + ': <span class="score-val">' + sc + '</span>';
+        scoresDiv.appendChild(item);
+      }
+      result.appendChild(scoresDiv);
+    }
+
+    var hint = document.createElement('div');
+    hint.className = 'game-result-hint';
+    hint.id = 'restartHint';
+    hint.textContent = '';
+    result.appendChild(hint);
+
+    tc.appendChild(result);
+
+    // Show restart + exit buttons in action bar (hide originals, append new)
+    playBtn.style.display = 'none';
+    document.getElementById('recommendBtn').style.display = 'none';
+    passBtn.style.display = 'none';
+    document.getElementById('clearSelBtn').style.display = 'none';
+    var sfn = document.getElementById('sfNotification');
+    if (sfn) sfn.style.display = 'none';
+
+    var actionLeft = document.querySelector('.action-left');
+
+    var restartBtn = document.createElement('button');
+    restartBtn.className = 'action-btn play';
+    restartBtn.id = 'restartActionBtn';
+    restartBtn.textContent = '再来一局';
+    restartBtn.addEventListener('click', function() {
+      if (myRestarted) return;
+      myRestarted = true;
+      restartBtn.disabled = true;
+      restartBtn.textContent = '等待其他玩家...';
+      ws.send(JSON.stringify({ type: 'restart' }));
+    });
+    actionLeft.appendChild(restartBtn);
+
+    var exitBtn2 = document.createElement('button');
+    exitBtn2.className = 'action-btn clear-sel';
+    exitBtn2.id = 'exitActionBtn';
+    exitBtn2.textContent = '返回大厅';
+    exitBtn2.addEventListener('click', function() {
+      if (ws) { ws.close(); }
+      window.location.href = 'index.html';
+    });
+    actionLeft.appendChild(exitBtn2);
+
+    // Update header score
+    updateMyScoreDisplay();
+  }
+
+  function onRestartUpdate(msg) {
+    var hint = document.getElementById('restartHint');
+    if (hint) {
+      hint.textContent = msg.nickname + ' 想再来一局 (' + msg.restartCount + '/' + msg.totalCount + ')';
+    }
+  }
+
+  // Keep showGameOver for disconnect-triggered game end (player_left during game)
+  function showGameOver(message, scores) {
+    gameOverTitle.textContent = message;
+    if (gameOverScores && scores) {
+      gameOverScores.innerHTML = '';
+      for (var i = 0; i < players.length; i++) {
+        var p = players[i];
+        var line = document.createElement('div');
+        line.className = 'score-line';
+        var sc = scores[p.order] != null ? scores[p.order] : 0;
+        line.innerHTML = escapeHtml(p.nickname) + ': <span class="score-value">' + sc + '</span> 分';
+        gameOverScores.appendChild(line);
+      }
+    }
+    gameOverOverlay.classList.add('active');
+    isMyTurn = false;
+    disableActions();
+  }
+
+  function rejoinRoom() {
+    // Close existing connection
+    if (ws) { ws.close(); ws = null; }
+
+    // Hide overlays
+    disconnectOverlay.classList.remove('active');
+
+    // Reconnect - server will send 'reconnected' with full state if game is active,
+    // or 'room_joined' if game has ended and room is back to waiting
+    connect();
+  }
+
+  // ============= MOBILE LANDSCAPE LOCK =============
+  document.addEventListener('click', function tryLandscape() {
+    if (window.innerWidth < 900 && window.innerHeight > window.innerWidth) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().then(function() {
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(function(){});
+          }
+        }).catch(function(){});
+      }
+    }
+    document.removeEventListener('click', tryLandscape);
+  }, { once: true });
+
+  // ============= DYNAMIC HAND OVERLAP =============
+  function adjustHandOverlap() {
+    var container = handCardsEl;
+    var normalCards = container.querySelectorAll('.card:not(.bomb-zone-card)');
+    if (normalCards.length <= 1) return;
+
+    var containerWidth = container.parentElement.offsetWidth - 20; // 10px padding each side
+    var cardWidth = normalCards[0].offsetWidth || 60;
+
+    // Calculate bomb zone width by measuring non-normal-card children
+    var bombZoneWidth = 0;
+    var children = container.children;
+    for (var c = 0; c < children.length; c++) {
+      var child = children[c];
+      if (child.classList.contains('card') && !child.classList.contains('bomb-zone-card')) continue;
+      // separator, rightSection, header, etc.
+      if (child.classList.contains('bomb-zone-separator') || !child.classList.contains('card')) {
+        bombZoneWidth += child.offsetWidth + 20; // account for margins
+      }
+    }
+
+    var availableForNormal = containerWidth - bombZoneWidth;
+
+    // Default: expose half card width, capped at 30px
+    var defaultExposed = Math.min(30, Math.floor(cardWidth / 2));
+    var defaultMargin = -(cardWidth - defaultExposed);
+    var totalWidthDefault = cardWidth + (normalCards.length - 1) * defaultExposed;
+
+    var margin = defaultMargin;
+    if (totalWidthDefault > availableForNormal) {
+      // Need to compress: solve for exposed
+      var maxExposed = (availableForNormal - cardWidth) / (normalCards.length - 1);
+      // Clamp: minimum 15px exposed
+      if (maxExposed < 15) maxExposed = 15;
+      margin = -(cardWidth - maxExposed);
+    }
+
+    for (var i = 0; i < normalCards.length; i++) {
+      if (i === 0) {
+        normalCards[i].style.marginLeft = '0';
+      } else {
+        normalCards[i].style.marginLeft = margin + 'px';
+      }
+    }
+  }
+
+  window.addEventListener('resize', adjustHandOverlap);
+
+  // ============= START =============
+
+  connect();
+
+})();
+</script>
+
+</body>
+</html>

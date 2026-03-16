@@ -1,0 +1,3189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>扑克练牌工具</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: #1a5c2a;
+  color: #fff;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 20px;
+  background: #0d3318;
+  border-bottom: 2px solid #2a7a3a;
+}
+.header h1 { font-size: 22px; letter-spacing: 2px; }
+.header button {
+  padding: 8px 18px;
+  background: #c0392b;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+}
+.header button:hover { background: #e74c3c; }
+
+/* Opponent Area */
+.opponent-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 20px;
+  min-height: 80px;
+  gap: 8px;
+}
+.opponent-label {
+  font-size: 14px;
+  color: #aaa;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.opponent-cards {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 50px;
+}
+.opponent-btn {
+  padding: 5px 14px;
+  border: 1px solid #888;
+  background: #2c3e50;
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.opponent-btn:hover { background: #34495e; }
+
+/* Table Area */
+.table-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 20px;
+  min-height: 130px;
+}
+.table-label {
+  font-size: 13px;
+  color: #7f8c8d;
+  margin-bottom: 6px;
+}
+.table-cards {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 90px;
+  align-items: flex-end;
+}
+.table-message {
+  font-size: 20px;
+  color: #f39c12;
+  margin-top: 10px;
+  font-weight: bold;
+}
+
+/* Hand Area */
+.hand-area {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 10px 20px 5px;
+  min-height: 150px;
+}
+
+/* Action Bar */
+.action-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 12px 20px 18px;
+  background: #0d3318;
+  border-top: 2px solid #2a7a3a;
+}
+.action-left {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.action-right {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 8px;
+}
+.action-btn {
+  padding: 10px 28px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  color: #fff;
+  transition: all 0.15s;
+}
+.action-btn.play { background: #27ae60; }
+.action-btn.play:hover:not(:disabled) { background: #2ecc71; }
+.action-btn.play:disabled { background: #555; color: #888; cursor: not-allowed; }
+.action-btn.recommend { background: #2980b9; }
+.action-btn.recommend:hover { background: #3498db; }
+.action-btn.pass { background: #7f8c8d; }
+.action-btn.pass:hover { background: #95a5a6; }
+.action-btn.clear-sel { background: #95a5a6; }
+.action-btn.clear-sel:hover { background: #bdc3c7; }
+
+/* Card Styles */
+.card {
+  width: 60px;
+  height: 90px;
+  border-radius: 8px;
+  background: #fff;
+  border: 2px solid #ccc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, margin 0.15s;
+  flex-shrink: 0;
+}
+.card.black { color: #222; }
+.card.red { color: #c0392b; }
+.card.joker-black { color: #222; background: linear-gradient(135deg, #e8e8e8, #fff); }
+.card.joker-red { color: #c0392b; background: linear-gradient(135deg, #ffe8e8, #fff); }
+.card.heart5-special { border-color: #d4a017; border-width: 2.5px; }
+
+.card .card-tl {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.card .card-tl .card-rank {
+  font-size: 13px;
+  font-weight: bold;
+}
+.card .card-tl .card-suit-small {
+  font-size: 10px;
+}
+.card .card-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 28px;
+}
+.card .card-center.joker-text {
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.hand-cards .card {
+  touch-action: none;
+}
+.hand-cards .card:first-child {
+  margin-left: 0;
+}
+.hand-cards .card.selected {
+  transform: translateY(-20px);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+  border-color: #3498db;
+  z-index: 10;
+}
+.hand-cards .card:hover:not(.selected) {
+  transform: translateY(-8px);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+}
+.hand-cards .card.selected:hover {
+  transform: translateY(-12px);
+}
+
+/* Small cards for opponent/table */
+.card.small {
+  width: 48px;
+  height: 72px;
+  cursor: default;
+}
+.card.small .card-tl .card-rank { font-size: 11px; }
+.card.small .card-tl .card-suit-small { font-size: 8px; }
+.card.small .card-center { font-size: 22px; }
+.card.small .card-center.joker-text { font-size: 17px; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.85);
+  color: #f39c12;
+  padding: 16px 36px;
+  border-radius: 10px;
+  font-size: 22px;
+  font-weight: bold;
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.toast.show { opacity: 1; }
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 500;
+  justify-content: center;
+  align-items: center;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  background: #1e3a28;
+  border: 2px solid #2a7a3a;
+  border-radius: 12px;
+  padding: 20px;
+  width: 90%;
+  max-width: 600px;
+  max-height: 85vh;
+  overflow-y: auto;
+  color: #fff;
+}
+.modal h2 {
+  text-align: center;
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+.modal-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 40px;
+  padding: 8px;
+  background: #0d3318;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  justify-content: center;
+}
+.modal-preview-empty {
+  color: #666;
+  font-size: 13px;
+  line-height: 40px;
+}
+.modal-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.modal-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.modal-row-label {
+  width: 40px;
+  font-size: 16px;
+  font-weight: bold;
+  text-align: center;
+  flex-shrink: 0;
+}
+.modal-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: #2c3e50;
+  border-radius: 6px;
+}
+.modal-cell .suit-icon {
+  font-size: 16px;
+}
+.modal-cell .suit-icon.red { color: #e74c3c; }
+.modal-cell .suit-icon.black { color: #ddd; }
+.modal-cell .qty-btn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #555;
+  background: #34495e;
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-cell .qty-btn:hover { background: #4a6a8a; }
+.modal-cell .qty-val {
+  width: 20px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: bold;
+}
+.modal-joker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.modal-joker-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #2c3e50;
+  border-radius: 6px;
+}
+.modal-joker-cell .joker-label {
+  font-size: 15px;
+  font-weight: bold;
+}
+.modal-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 10px;
+}
+.modal-buttons button {
+  padding: 8px 24px;
+  border: none;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  color: #fff;
+}
+.modal-buttons .confirm-btn { background: #27ae60; }
+.modal-buttons .confirm-btn:hover { background: #2ecc71; }
+.modal-buttons .cancel-btn { background: #7f8c8d; }
+.modal-buttons .cancel-btn:hover { background: #95a5a6; }
+
+.hand-type-label {
+  font-size: 13px;
+  color: #f1c40f;
+  margin-top: 4px;
+  height: 18px;
+}
+
+/* Enhancement #3: Preset buttons */
+.opponent-presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.preset-btn {
+  padding: 4px 10px;
+  border: 1px solid #666;
+  background: #34495e;
+  color: #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.preset-btn:hover { background: #4a6a8a; color: #fff; }
+
+/* Enhancement #4: "要不起" message above pass button */
+.pass-message {
+  font-size: 18px;
+  color: #e74c3c;
+  font-weight: bold;
+  text-align: center;
+  min-height: 24px;
+  margin-bottom: 4px;
+}
+
+/* Enhancement #5: Straight flush notification and bomb zone */
+/* SF buttons (inline in action bar) */
+.sf-toggle-btn {
+  padding: 5px 14px;
+  border: 1px solid #e74c3c;
+  background: #c0392b;
+  color: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: bold;
+}
+.sf-toggle-btn:hover { background: #e74c3c; }
+.sf-toggle-btn.active {
+  background: #e74c3c;
+  box-shadow: 0 0 8px rgba(231, 76, 60, 0.6);
+}
+.sf-toggle-btn:disabled {
+  background: #555;
+  color: #888;
+  border-color: #666;
+  cursor: not-allowed;
+}
+
+/* SF highlight glow on cards (not selected, just highlighted) */
+.hand-cards .card.sf-highlight {
+  box-shadow: 0 0 12px rgba(231, 76, 60, 0.7), 0 0 4px rgba(241, 196, 60, 0.5);
+  border-color: #e74c3c;
+}
+
+.hand-cards {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-top: 25px;
+}
+.bomb-zone-separator {
+  width: 3px;
+  min-height: 80px;
+  background: #e74c3c;
+  margin: 0 10px;
+  border-radius: 2px;
+  align-self: center;
+  opacity: 0.7;
+}
+.bomb-zone-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-right: 4px;
+  align-self: center;
+}
+.bomb-zone-label {
+  font-size: 11px;
+  color: #e74c3c;
+  font-weight: bold;
+  writing-mode: vertical-lr;
+  letter-spacing: 2px;
+}
+.hand-cards .card.bomb-zone-card {
+  border-color: #e74c3c;
+  box-shadow: 0 0 8px rgba(231, 76, 60, 0.5);
+  position: relative;
+}
+.hand-cards .card.bomb-zone-card.selected {
+  border-color: #3498db;
+}
+.bomb-zone-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  background: #e74c3c;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  cursor: pointer;
+  z-index: 20;
+  padding: 0;
+}
+.bomb-zone-remove:hover { background: #ff6b6b; }
+.bomb-zone-group {
+  display: flex;
+  align-items: flex-end;
+}
+.bomb-zone-group .card {
+  margin-left: -25px;
+}
+.bomb-zone-group .card:first-child {
+  margin-left: 0;
+}
+.bomb-zone-action-btn {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  color: #fff;
+  background: #c0392b;
+}
+.bomb-zone-action-btn:hover { background: #e74c3c; }
+
+/* Responsive: narrower screens */
+@media (max-width: 700px) {
+  .hand-cards .card {
+    width: 48px;
+    height: 72px;
+  }
+  .hand-cards .card .card-tl .card-rank { font-size: 11px; }
+  .hand-cards .card .card-tl .card-suit-small { font-size: 8px; }
+  .hand-cards .card .card-center { font-size: 22px; }
+  .hand-cards .card .card-center.joker-text { font-size: 17px; }
+}
+
+/* Portrait: show rotate prompt */
+.rotate-prompt {
+  display: none;
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: #000; color: #fff; z-index: 9999;
+  flex-direction: column; align-items: center; justify-content: center;
+  font-size: 20px; gap: 16px;
+}
+.rotate-prompt::before { content: '📱'; font-size: 48px; }
+@media (orientation: portrait) and (max-width: 900px) {
+  .rotate-prompt { display: flex; }
+}
+
+/* Mobile landscape overrides */
+@media (max-height: 500px) and (max-width: 900px) {
+  .header { padding: 4px 12px; }
+
+  .hand-area { min-height: 80px; padding: 4px 8px 2px; }
+
+  .hand-cards .card {
+    width: 36px;
+    height: 54px;
+    border-radius: 5px;
+    border-width: 1.5px;
+  }
+  .hand-cards .card .card-tl { top: 1px; left: 2px; }
+  .hand-cards .card .card-tl .card-rank { font-size: 9px; }
+  .hand-cards .card .card-tl .card-suit-small { font-size: 6px; }
+  .hand-cards .card .card-center { font-size: 16px; }
+  .hand-cards .card .card-center.joker-text { font-size: 12px; }
+  .hand-cards .card.selected { transform: translateY(-14px); }
+  .hand-cards .card:hover:not(.selected) { transform: translateY(-6px); }
+
+  .card.small { width: 36px; height: 54px; }
+  .card.small .card-tl .card-rank { font-size: 9px; }
+  .card.small .card-tl .card-suit-small { font-size: 6px; }
+  .card.small .card-center { font-size: 16px; }
+
+  .table-area { min-height: 80px; padding: 4px 8px; }
+  .table-cards { min-height: 54px; }
+
+  .action-bar { padding: 6px 12px 8px; }
+  .action-btn { padding: 6px 16px; font-size: 13px; }
+
+  .bomb-zone-group .card { margin-left: -28px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Rotate prompt for portrait mode -->
+<div class="rotate-prompt">请旋转手机至横屏模式</div>
+
+<!-- Header -->
+<div class="header">
+  <h1>扑克练牌工具</h1>
+  <button onclick="newGame()">重新发牌</button>
+</div>
+
+<!-- Opponent Area -->
+<div class="opponent-area">
+  <div class="opponent-label">
+    <span>对手出牌</span>
+    <button class="opponent-btn" onclick="openOpponentModal()">设置对手牌</button>
+    <button class="opponent-btn" onclick="clearOpponent()">清除</button>
+  </div>
+  <!-- Enhancement #3: Preset buttons -->
+  <div class="opponent-presets" id="opponentPresets"></div>
+  <div class="opponent-cards" id="opponentCards"></div>
+</div>
+
+<!-- Table Area -->
+<div class="table-area">
+  <div class="table-label">桌面</div>
+  <div class="table-cards" id="tableCards"></div>
+  <div class="table-message" id="tableMessage"></div>
+  <div class="hand-type-label" id="handTypeLabel"></div>
+</div>
+
+<!-- Enhancement #5: Straight Flush Notification (moved into action bar) -->
+
+<!-- Hand Area -->
+<div class="hand-area">
+  <div class="hand-cards" id="handCards"></div>
+</div>
+
+<!-- Enhancement #4: Pass message area -->
+<div class="pass-message" id="passMessage"></div>
+
+<!-- Action Bar -->
+<div class="action-bar">
+  <div class="action-left">
+    <button class="action-btn play" id="playBtn" onclick="playCards()" disabled>出牌</button>
+    <button class="action-btn recommend" id="recommendBtn" onclick="recommendCards()">推荐</button>
+    <button class="action-btn pass" onclick="passPlay()">不出</button>
+    <button class="action-btn clear-sel" onclick="clearSelection()">清除选择</button>
+    <span id="sfNotification" style="display:inline-flex;gap:6px;align-items:center;"></span>
+  </div>
+  <div class="action-right" id="bombZoneActions"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Opponent Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>选择对手出牌</h2>
+    <div class="modal-preview" id="modalPreview">
+      <span class="modal-preview-empty">尚未选择</span>
+    </div>
+    <div class="modal-grid" id="modalGrid"></div>
+    <div class="modal-buttons">
+      <button class="confirm-btn" onclick="confirmOpponent()">确认</button>
+      <button class="cancel-btn" onclick="closeModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============= DATA MODEL =============
+
+const SUITS = ['spade', 'heart', 'diamond', 'club'];
+const SUIT_SYMBOLS = { spade: '\u2660', heart: '\u2665', diamond: '\u2666', club: '\u2663' };
+const SUIT_COLORS = { spade: 'black', heart: 'red', diamond: 'red', club: 'black' };
+const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+const ALL_RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+const RANK_VALUES = {
+  '3':0, '4':1, '5':2, '6':3, '7':4, '8':5, '9':6, '10':7,
+  'J':8, 'Q':9, 'K':10, 'A':11, '2':12,
+  'joker_small':13, 'joker_big':14
+};
+// Reverse lookup: value -> rank string (for 3-2 range)
+const VALUE_TO_RANK = {};
+for (const r of ALL_RANKS) { VALUE_TO_RANK[RANK_VALUES[r]] = r; }
+
+// Wrap-around ordering for A-low straights: A=-2, 2=-1, 3=0, 4=1, ..., K=10
+const WRAP_RANK_VALUES = {
+  'A': -2, '2': -1, '3': 0, '4': 1, '5': 2, '6': 3, '7': 4, '8': 5, '9': 6, '10': 7, 'J': 8, 'Q': 9, 'K': 10
+};
+const WRAP_VALUE_TO_RANK = {};
+for (const [rank, wv] of Object.entries(WRAP_RANK_VALUES)) {
+  WRAP_VALUE_TO_RANK[wv] = rank;
+}
+
+const DISPLAY_MAP = {
+  '3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9','10':'10',
+  'J':'J','Q':'Q','K':'K','A':'A','2':'2',
+  'joker_small':'\u5c0f','joker_big':'\u5927'
+};
+const HAND_TYPE_NAMES = {
+  'single': '\u5355\u5f20',
+  'pair': '\u5bf9\u5b50',
+  'triple': '\u4e09\u4e0d\u5e26',
+  'triple_with_two': '\u4e09\u5e26\u4e8c',
+  'bomb': '\u70b8\u5f39',
+  'straight': '\u987a\u5b50',
+  'double_seq': '\u8fde\u961f',
+  'airplane': '\u98de\u673a',
+  'straight_flush': '\u540c\u82b1\u987a',
+  'six_jokers': '\u516d\u738b\u70b8',
+  'three_heart5': '\u4e09\u7ea2\u5fc35\u70b8'
+};
+
+let playerHand = [];
+let selectedIndices = new Set();
+let opponentCards = [];
+let opponentHandType = null;
+let modalSelections = {};
+
+// Enhancement #1: Recommend cycle state
+let recommendIndex = 0;
+let recommendCandidatesCache = null;
+let lastRecommendHandKey = '';
+let lastRecommendOpponentKey = '';
+
+// Selection-based recommend state
+let recommendMode = 'normal'; // 'selection' or 'normal'
+let selectionRecommendCandidatesCache = null;
+let selectionRecommendIndex = 0;
+
+// Enhancement #3: Preset cycle indices
+let presetCycleIndices = { single: 0, pair: 0, triple: 0, triple_with_two: 0, bomb: 0, straight: 0, straight_flush: 0, double_seq: 0, airplane: 0 };
+
+// Enhancement #5: Bomb zone
+let bombZone = []; // array of card IDs reserved as bombs
+let bombZoneGroups = []; // array of { cardIds: [...], handType: {...} } for group ordering
+
+// Enhancement #6: SF highlight state
+let sfHighlightActive = false;
+let sfHighlightCardIds = new Set();
+
+// Enhancement #7: Drag-select state
+let isDragging = false;
+let dragStartIndex = null;
+let dragMode = null; // 'select' or 'deselect'
+let dragVisitedIndices = new Set();
+
+// ============= CARD CREATION =============
+
+function createDeck() {
+  const deck = [];
+  for (let d = 0; d < 3; d++) {
+    for (const suit of SUITS) {
+      for (const rank of ALL_RANKS) {
+        deck.push({
+          id: 'd' + d + '-' + suit + '-' + rank,
+          suit: suit,
+          rank: rank,
+          deckIndex: d,
+          display: DISPLAY_MAP[rank],
+          isJoker: false,
+          isRedHeart5: suit === 'heart' && rank === '5'
+        });
+      }
+    }
+    deck.push({
+      id: 'd' + d + '-joker_small',
+      suit: null,
+      rank: 'joker_small',
+      deckIndex: d,
+      display: DISPLAY_MAP['joker_small'],
+      isJoker: true,
+      isRedHeart5: false
+    });
+    deck.push({
+      id: 'd' + d + '-joker_big',
+      suit: null,
+      rank: 'joker_big',
+      deckIndex: d,
+      display: DISPLAY_MAP['joker_big'],
+      isJoker: true,
+      isRedHeart5: false
+    });
+  }
+  return deck;
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getSingleCardValue(card) {
+  if (card.isRedHeart5) return 15;
+  if (card.rank === 'joker_big') return 14;
+  if (card.rank === 'joker_small') return 13;
+  return RANK_VALUES[card.rank];
+}
+
+function getComboRankValue(card) {
+  return RANK_VALUES[card.rank];
+}
+
+function sortHand(cards) {
+  return cards.slice().sort((a, b) => {
+    const va = getSortValue(a);
+    const vb = getSortValue(b);
+    if (va !== vb) return va - vb;
+    const sa = SUITS.indexOf(a.suit);
+    const sb = SUITS.indexOf(b.suit);
+    return sa - sb;
+  });
+}
+
+function getSortValue(card) {
+  if (card.isJoker) {
+    return card.rank === 'joker_small' ? 100 : 101;
+  }
+  return RANK_VALUES[card.rank];
+}
+
+// ============= HAND TYPE DETECTION =============
+
+function detectHandType(cards, isLastPlay) {
+  isLastPlay = isLastPlay || false;
+  if (!cards || cards.length === 0) return null;
+  const n = cards.length;
+
+  // 1. Three Heart 5
+  if (n === 3 && cards.every(c => c.isRedHeart5)) {
+    return { type: 'three_heart5', rank: 15, count: 3, bombLevel: 100 };
+  }
+
+  // 2. Six Jokers
+  if (n === 6 && cards.every(c => c.isJoker)) {
+    return { type: 'six_jokers', rank: 14, count: 6, bombLevel: 99 };
+  }
+
+  // 3. Straight Flush: 5+ same suit, consecutive in 3-A range
+  if (n >= 5) {
+    const sf = checkStraightFlush(cards);
+    if (sf) return sf;
+  }
+
+  // 4. Bomb: 4+ same rank (not jokers)
+  if (n >= 4) {
+    const bomb = checkBomb(cards);
+    if (bomb) return bomb;
+  }
+
+  // 5. Double Sequence: 4+ (even), consecutive pairs in 3-A
+  if (n >= 4 && n % 2 === 0) {
+    const ds = checkDoubleSeq(cards);
+    if (ds) return ds;
+  }
+
+  // 6. Straight: 5+ consecutive in 3-2, all different rank
+  if (n >= 5) {
+    const str = checkStraight(cards);
+    if (str) return str;
+  }
+
+  // 6.5 Airplane (飞机): 2+ consecutive triples with optional n*2 kickers
+  if (n >= 6) {
+    const airplane = checkAirplane(cards);
+    if (airplane) return airplane;
+  }
+
+  // 6.6 Last-play relaxed airplane (fewer kickers allowed)
+  if (isLastPlay && n >= 6) {
+    const airplane = checkAirplaneRelaxed(cards);
+    if (airplane) return airplane;
+  }
+
+  // 7-pre. Last-play relaxed triple with two: 3 or 4 cards (triple + 0 or 1 kicker)
+  // Must be checked before regular triple so KKK on last play is detected as triple_with_two
+  if (isLastPlay && (n === 3 || n === 4)) {
+    const twt = checkTripleWithTwoRelaxed(cards);
+    if (twt) return twt;
+  }
+
+  // 7. Triple
+  if (n === 3) {
+    const trip = checkTriple(cards);
+    if (trip) return trip;
+  }
+
+  // 7.5 Triple with two (三带二): 5 cards, 3 same rank + any 2
+  if (n === 5) {
+    const twt = checkTripleWithTwo(cards);
+    if (twt) return twt;
+  }
+
+  // 8. Pair
+  if (n === 2) {
+    const pair = checkPair(cards);
+    if (pair) return pair;
+  }
+
+  // 9. Single
+  if (n === 1) {
+    return { type: 'single', rank: getSingleCardValue(cards[0]), count: 1, bombLevel: null };
+  }
+
+  return null;
+}
+
+function checkStraightFlush(cards) {
+  // All same suit (not jokers), consecutive (dual ordering: normal A-high or wrap A-low)
+  if (cards.some(c => c.isJoker)) return null;
+  const suit = cards[0].suit;
+  if (!cards.every(c => c.suit === suit)) return null;
+  const n = cards.length;
+
+  // Try normal ordering (3-A, values 0-11, no 2 allowed)
+  const vals = cards.map(c => RANK_VALUES[c.rank]);
+  if (vals.every(v => v >= 0 && v <= 11)) {
+    if (new Set(vals).size === n) {
+      const sorted = vals.slice().sort((a, b) => a - b);
+      let ok = true;
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i] !== sorted[i - 1] + 1) { ok = false; break; }
+      }
+      if (ok) return { type: 'straight_flush', rank: Math.max(...sorted), count: n, bombLevel: 98 };
+    }
+  }
+
+  // Try wrap ordering (A-low: A=-2, 2=-1, 3=0, ..., K=10)
+  const wrapVals = cards.map(c => WRAP_RANK_VALUES[c.rank]);
+  if (wrapVals.some(v => v === undefined || v === null)) return null;
+  if (new Set(wrapVals).size === n) {
+    const sorted = wrapVals.slice().sort((a, b) => a - b);
+    let ok = true;
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i] !== sorted[i - 1] + 1) { ok = false; break; }
+    }
+    if (ok && (vals.includes(11) || vals.includes(12))) {
+      return { type: 'straight_flush', rank: Math.max(...wrapVals), count: n, bombLevel: 98 };
+    }
+  }
+
+  return null;
+}
+
+function checkBomb(cards) {
+  if (cards.some(c => c.isJoker)) return null;
+  const rank = cards[0].rank;
+  if (!cards.every(c => c.rank === rank)) return null;
+  return { type: 'bomb', rank: RANK_VALUES[rank], count: cards.length, bombLevel: cards.length };
+}
+
+function checkDoubleSeq(cards) {
+  if (cards.some(c => c.isJoker)) return null;
+  const n = cards.length;
+  const pairCount = n / 2;
+  if (pairCount < 2) return null;
+
+  // Group by rank
+  const groupsByRank = {};
+  for (const c of cards) {
+    groupsByRank[c.rank] = (groupsByRank[c.rank] || 0) + 1;
+  }
+
+  // All groups must be exactly 2
+  const rankKeys = Object.keys(groupsByRank);
+  if (rankKeys.length !== pairCount) return null;
+  for (const count of Object.values(groupsByRank)) {
+    if (count !== 2) return null;
+  }
+
+  // Try normal ordering (3-A, values 0-11, no 2 allowed)
+  const vals = rankKeys.map(r => RANK_VALUES[r]);
+  if (vals.every(v => v >= 0 && v <= 11)) {
+    const sorted = vals.slice().sort((a, b) => a - b);
+    if (new Set(sorted).size === sorted.length) {
+      let ok = true;
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i] !== sorted[i - 1] + 1) { ok = false; break; }
+      }
+      if (ok) return { type: 'double_seq', rank: Math.max(...sorted), count: n, bombLevel: null };
+    }
+  }
+
+  // Try wrap ordering (A-low: A=-2, 2=-1, 3=0, ..., K=10)
+  const wrapVals = rankKeys.map(r => WRAP_RANK_VALUES[r]);
+  if (wrapVals.some(v => v === undefined || v === null)) return null;
+  if (new Set(wrapVals).size === wrapVals.length) {
+    const sorted = wrapVals.slice().sort((a, b) => a - b);
+    let ok = true;
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i] !== sorted[i - 1] + 1) { ok = false; break; }
+    }
+    if (ok && (vals.includes(11) || vals.includes(12))) {
+      return { type: 'double_seq', rank: Math.max(...wrapVals), count: n, bombLevel: null };
+    }
+  }
+
+  return null;
+}
+
+function checkStraight(cards) {
+  if (cards.some(c => c.isJoker)) return null;
+  const n = cards.length;
+
+  // Try normal ordering (3-A, values 0-11, no 2 allowed)
+  const vals = cards.map(c => RANK_VALUES[c.rank]);
+  if (vals.every(v => v >= 0 && v <= 11)) {
+    if (new Set(vals).size === n) {
+      const sorted = vals.slice().sort((a, b) => a - b);
+      let ok = true;
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i] !== sorted[i - 1] + 1) { ok = false; break; }
+      }
+      if (ok) return { type: 'straight', rank: Math.max(...sorted), count: n, bombLevel: null };
+    }
+  }
+
+  // Try wrap ordering (A-low: A=-2, 2=-1, 3=0, ..., K=10)
+  const wrapVals = cards.map(c => WRAP_RANK_VALUES[c.rank]);
+  if (wrapVals.some(v => v === undefined || v === null)) return null;
+  if (new Set(wrapVals).size === n) {
+    const sorted = wrapVals.slice().sort((a, b) => a - b);
+    let ok = true;
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i] !== sorted[i - 1] + 1) { ok = false; break; }
+    }
+    if (ok && (vals.includes(11) || vals.includes(12))) {
+      return { type: 'straight', rank: Math.max(...wrapVals), count: n, bombLevel: null };
+    }
+  }
+
+  return null;
+}
+
+function checkTriple(cards) {
+  const rank = cards[0].rank;
+  if (!cards.every(c => c.rank === rank)) return null;
+  return { type: 'triple', rank: RANK_VALUES[rank], count: 3, bombLevel: null };
+}
+
+function checkPair(cards) {
+  if (cards[0].rank !== cards[1].rank) return null;
+  return { type: 'pair', rank: RANK_VALUES[cards[0].rank], count: 2, bombLevel: null };
+}
+
+function checkTripleWithTwo(cards) {
+  // 5 cards: exactly 3 of one rank + any 2 other cards
+  const groups = {};
+  for (const c of cards) {
+    const key = c.isJoker ? c.rank : c.rank;
+    groups[key] = (groups[key] || 0) + 1;
+  }
+  let tripleRank = null;
+  for (const [rank, count] of Object.entries(groups)) {
+    if (count >= 3) {
+      tripleRank = rank;
+      break;
+    }
+  }
+  if (!tripleRank) return null;
+  return { type: 'triple_with_two', rank: RANK_VALUES[tripleRank], count: 5, bombLevel: null };
+}
+
+function checkTripleWithTwoRelaxed(cards) {
+  // Last-play only: 3 or 4 cards — 3 of one rank + 0 or 1 kicker
+  const groups = {};
+  for (const c of cards) {
+    groups[c.rank] = (groups[c.rank] || 0) + 1;
+  }
+  let tripleRank = null;
+  for (const [rank, count] of Object.entries(groups)) {
+    if (count >= 3) { tripleRank = rank; break; }
+  }
+  if (!tripleRank) return null;
+  return { type: 'triple_with_two', rank: RANK_VALUES[tripleRank], count: cards.length, bombLevel: null };
+}
+
+function findConsecutiveTripleRuns(tripleRankValues) {
+  const allRuns = [];
+
+  // Normal ordering: check consecutiveness using raw values
+  const normalSorted = tripleRankValues.slice().sort((a, b) => a - b);
+  let runStart = 0;
+  for (let i = 1; i <= normalSorted.length; i++) {
+    if (i === normalSorted.length || normalSorted[i] !== normalSorted[i-1] + 1) {
+      if (i - runStart >= 2) {
+        allRuns.push(normalSorted.slice(runStart, i));
+      }
+      runStart = i;
+    }
+  }
+
+  // Wrap ordering: convert to wrap values, check consecutiveness
+  // Only needed if both A(11) and 2(12) or 3(0) exist in triple ranks
+  const hasA = tripleRankValues.includes(11);
+  const has2 = tripleRankValues.includes(12);
+  const has3 = tripleRankValues.includes(0);
+  if (hasA && (has2 || has3)) {
+    const normalToWrap = (v) => {
+      if (v === 11) return -2; // A
+      if (v === 12) return -1; // 2
+      return v; // 3(0) through K(10) stay same
+    };
+    const wrapVals = tripleRankValues.map(normalToWrap).sort((a, b) => a - b);
+    let rs = 0;
+    for (let i = 1; i <= wrapVals.length; i++) {
+      if (i === wrapVals.length || wrapVals[i] !== wrapVals[i-1] + 1) {
+        if (i - rs >= 2) {
+          // Convert wrap run back to normal values
+          const run = wrapVals.slice(rs, i).map(wv => {
+            if (wv === -2) return 11;
+            if (wv === -1) return 12;
+            return wv;
+          });
+          // Only add if this run actually uses the wrap (contains A or 2 not caught by normal)
+          const runKey = run.slice().sort((a,b)=>a-b).join(',');
+          const isDuplicate = allRuns.some(r => r.slice().sort((a,b)=>a-b).join(',') === runKey);
+          if (!isDuplicate) {
+            allRuns.push(run);
+          }
+        }
+        rs = i;
+      }
+    }
+  }
+
+  return allRuns;
+}
+
+function checkAirplane(cards) {
+  // Airplane: 2+ consecutive triples (A-A wrap range) + optional n*2 kickers
+  const n = cards.length;
+
+  // Group by rank
+  const groups = {};
+  for (const c of cards) {
+    groups[c.rank] = (groups[c.rank] || 0) + 1;
+  }
+
+  // Find all ranks with 3+ cards (potential triple ranks) in 3-2 range (values 0-12)
+  const tripleRanks = [];
+  for (const [rank, count] of Object.entries(groups)) {
+    if (count >= 3) {
+      const rv = RANK_VALUES[rank];
+      if (rv >= 0 && rv <= 12) {
+        tripleRanks.push(rv);
+      }
+    }
+  }
+
+  if (tripleRanks.length < 2) return null;
+
+  // Find all consecutive runs using dual ordering (normal + wrap)
+  const runs = findConsecutiveTripleRuns(tripleRanks);
+
+  // Try each consecutive run (longest first for best match)
+  runs.sort((a, b) => b.length - a.length);
+
+  for (const run of runs) {
+    for (let runLen = run.length; runLen >= 2; runLen--) {
+      for (let startIdx = 0; startIdx <= run.length - runLen; startIdx++) {
+        const tripleVals = run.slice(startIdx, startIdx + runLen);
+        const tripleCount = tripleVals.length;
+        const tripleCards = tripleCount * 3;
+        const kickerCards = n - tripleCards;
+        const expectedKickers = tripleCount * 2;
+
+        // Valid: no kickers, or exactly n*2 kickers
+        if (kickerCards === 0 || kickerCards === expectedKickers) {
+          // For rank comparison: use wrap values if run contains A(11) or 2(12) with wrap adjacency
+          const hasWrap = tripleVals.includes(11) && (tripleVals.includes(12) || tripleVals.includes(0));
+          let rankValue;
+          if (hasWrap) {
+            const normalToWrap = (v) => { if (v === 11) return -2; if (v === 12) return -1; return v; };
+            rankValue = Math.max(...tripleVals.map(normalToWrap));
+          } else {
+            rankValue = Math.max(...tripleVals);
+          }
+          return {
+            type: 'airplane',
+            rank: rankValue,
+            count: n,
+            bombLevel: null,
+            tripleCount: tripleCount
+          };
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+function checkAirplaneRelaxed(cards) {
+  // Last-play only: 2+ consecutive triples (A-A wrap range) + any number of kickers (0 to n*2)
+  const n = cards.length;
+
+  const groups = {};
+  for (const c of cards) {
+    groups[c.rank] = (groups[c.rank] || 0) + 1;
+  }
+
+  const tripleRanks = [];
+  for (const [rank, count] of Object.entries(groups)) {
+    if (count >= 3) {
+      const rv = RANK_VALUES[rank];
+      if (rv >= 0 && rv <= 12) {
+        tripleRanks.push(rv);
+      }
+    }
+  }
+
+  if (tripleRanks.length < 2) return null;
+
+  // Find all consecutive runs using dual ordering (normal + wrap)
+  const runs = findConsecutiveTripleRuns(tripleRanks);
+
+  runs.sort((a, b) => b.length - a.length);
+
+  for (const run of runs) {
+    for (let runLen = run.length; runLen >= 2; runLen--) {
+      for (let startIdx = 0; startIdx <= run.length - runLen; startIdx++) {
+        const tripleVals = run.slice(startIdx, startIdx + runLen);
+        const tripleCount = tripleVals.length;
+        const tripleCards = tripleCount * 3;
+        const kickerCards = n - tripleCards;
+        const expectedKickers = tripleCount * 2;
+
+        // Relaxed: any number of kickers from 0 to n*2
+        if (kickerCards >= 0 && kickerCards <= expectedKickers) {
+          const hasWrap = tripleVals.includes(11) && (tripleVals.includes(12) || tripleVals.includes(0));
+          let rankValue;
+          if (hasWrap) {
+            const normalToWrap = (v) => { if (v === 11) return -2; if (v === 12) return -1; return v; };
+            rankValue = Math.max(...tripleVals.map(normalToWrap));
+          } else {
+            rankValue = Math.max(...tripleVals);
+          }
+          return {
+            type: 'airplane',
+            rank: rankValue,
+            count: n,
+            bombLevel: null,
+            tripleCount: tripleCount
+          };
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+// ============= HAND COMPARISON =============
+
+function canBeat(attack, defend) {
+  if (!attack || !defend) return false;
+
+  if (attack.type === 'three_heart5') return true;
+  if (defend.type === 'three_heart5') return false;
+
+  const aBomb = attack.bombLevel != null;
+  const dBomb = defend.bombLevel != null;
+
+  if (aBomb && !dBomb) return true;
+  if (!aBomb && dBomb) return false;
+
+  if (aBomb && dBomb) {
+    if (attack.bombLevel !== defend.bombLevel) return attack.bombLevel > defend.bombLevel;
+    // Same bomb level
+    if (attack.type === 'straight_flush' && defend.type === 'straight_flush') {
+      return attack.rank > defend.rank;
+    }
+    return attack.rank > defend.rank;
+  }
+
+  // Neither is bomb
+  if (attack.type !== defend.type) return false;
+
+  // Special handling for triple_with_two: kicker style must match
+  if (attack.type === 'triple_with_two' && defend.type === 'triple_with_two') {
+    const dHasKicker = defend.count > 3;
+    const aHasKicker = attack.count > 3;
+    if (dHasKicker && !aHasKicker) return false;
+    if (!dHasKicker && aHasKicker) return false;
+    return attack.rank > defend.rank;
+  }
+
+  // Special handling for airplane: tripleCount must match, kicker style must match
+  if (attack.type === 'airplane' && defend.type === 'airplane') {
+    if (attack.tripleCount !== defend.tripleCount) return false;
+    const dHasKicker = defend.count > defend.tripleCount * 3;
+    const aHasKicker = attack.count > attack.tripleCount * 3;
+    if (dHasKicker && !aHasKicker) return false;
+    if (!dHasKicker && aHasKicker) return false;
+    return attack.rank > defend.rank;
+  }
+
+  if (attack.count !== defend.count) return false;
+  return attack.rank > defend.rank;
+}
+
+// ============= RECOMMENDATION ALGORITHM =============
+
+// Enhancement #1: Build all candidates sorted for cycling
+function buildRecommendCandidates(hand, opponentType) {
+  if (!opponentType) {
+    // No opponent: cycle through all playable types: singles, pairs, triples, bombs
+    const allPlays = enumerateAllPlays(hand);
+    const validPlays = [];
+    for (const play of allPlays) {
+      const ht = detectHandType(play);
+      if (ht) {
+        validPlays.push({ cards: play, handType: ht });
+      }
+    }
+    // Deduplicate by card IDs
+    const seen = new Set();
+    const unique = [];
+    for (const p of validPlays) {
+      const key = p.cards.map(c => c.id).sort().join(',');
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(p);
+      }
+    }
+    // Sort: by type order (single, pair, triple, straight, double_seq, then bombs), then by rank asc
+    const typeOrder = { single: 0, pair: 1, triple: 2, triple_with_two: 3, airplane: 4, straight: 5, double_seq: 6 };
+    unique.sort((a, b) => {
+      const aIsBomb = a.handType.bombLevel != null;
+      const bIsBomb = b.handType.bombLevel != null;
+      if (aIsBomb !== bIsBomb) return aIsBomb ? 1 : -1;
+      if (aIsBomb && bIsBomb) {
+        if (a.handType.bombLevel !== b.handType.bombLevel) return a.handType.bombLevel - b.handType.bombLevel;
+        return a.handType.rank - b.handType.rank;
+      }
+      const aOrder = typeOrder[a.handType.type] !== undefined ? typeOrder[a.handType.type] : 5;
+      const bOrder = typeOrder[b.handType.type] !== undefined ? typeOrder[b.handType.type] : 5;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      if (a.handType.count !== b.handType.count) return a.handType.count - b.handType.count;
+      return a.handType.rank - b.handType.rank;
+    });
+    return unique;
+  }
+
+  // With opponent: find all plays that beat opponent
+  const allPlays = enumerateAllPlays(hand);
+  const candidates = [];
+  for (const play of allPlays) {
+    const ht = detectHandType(play);
+    if (ht && canBeat(ht, opponentType)) {
+      candidates.push({ cards: play, handType: ht });
+    }
+  }
+
+  // Deduplicate
+  const seen = new Set();
+  const unique = [];
+  for (const p of candidates) {
+    const key = p.cards.map(c => c.id).sort().join(',');
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(p);
+    }
+  }
+
+  // Sort: non-bombs first (rank asc), then bombs (bombLevel asc, rank asc)
+  unique.sort((a, b) => {
+    const aIsBomb = a.handType.bombLevel != null;
+    const bIsBomb = b.handType.bombLevel != null;
+    if (aIsBomb !== bIsBomb) return aIsBomb ? 1 : -1;
+    if (aIsBomb && bIsBomb) {
+      if (a.handType.bombLevel !== b.handType.bombLevel) return a.handType.bombLevel - b.handType.bombLevel;
+      return a.handType.rank - b.handType.rank;
+    }
+    return a.handType.rank - b.handType.rank;
+  });
+
+  return unique;
+}
+
+function buildSelectionRecommendCandidates(hand, opponentType, selIndices) {
+  const selectedCards = Array.from(selIndices).map(i => hand[i]);
+  const selectedIds = new Set(selectedCards.map(c => c.id));
+
+  const allPlays = enumerateAllPlays(hand);
+  const candidates = [];
+
+  for (const play of allPlays) {
+    const playIds = new Set(play.map(c => c.id));
+    // Play must contain ALL selected cards
+    let containsAll = true;
+    for (const id of selectedIds) {
+      if (!playIds.has(id)) { containsAll = false; break; }
+    }
+    if (!containsAll) continue;
+    // Must include at least one additional card beyond the selection
+    if (play.length <= selectedCards.length) continue;
+
+    const ht = detectHandType(play);
+    if (!ht) continue;
+
+    if (opponentType) {
+      if (!canBeat(ht, opponentType)) continue;
+    }
+
+    candidates.push({ cards: play, handType: ht });
+  }
+
+  // Deduplicate
+  const seen = new Set();
+  const unique = [];
+  for (const p of candidates) {
+    const key = p.cards.map(c => c.id).sort().join(',');
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(p);
+    }
+  }
+
+  // Sort: non-bombs first (rank asc), then bombs (bombLevel asc, rank asc)
+  unique.sort((a, b) => {
+    const aIsBomb = a.handType.bombLevel != null;
+    const bIsBomb = b.handType.bombLevel != null;
+    if (aIsBomb !== bIsBomb) return aIsBomb ? 1 : -1;
+    if (aIsBomb && bIsBomb) {
+      if (a.handType.bombLevel !== b.handType.bombLevel) return a.handType.bombLevel - b.handType.bombLevel;
+      return a.handType.rank - b.handType.rank;
+    }
+    return a.handType.rank - b.handType.rank;
+  });
+
+  return unique;
+}
+
+function getRecommendHandKey() {
+  return playerHand.map(c => c.id).join(',');
+}
+
+function getRecommendOpponentKey() {
+  if (!opponentHandType) return 'none';
+  const tc = opponentHandType.tripleCount || '';
+  return opponentHandType.type + ':' + opponentHandType.rank + ':' + opponentHandType.count + ':' + opponentHandType.bombLevel + ':' + tc;
+}
+
+function resetRecommendCycle() {
+  recommendIndex = 0;
+  recommendCandidatesCache = null;
+  lastRecommendHandKey = '';
+  lastRecommendOpponentKey = '';
+  recommendMode = 'normal';
+  selectionRecommendCandidatesCache = null;
+  selectionRecommendIndex = 0;
+  updateRecommendButtonLabel(0, 0, false);
+}
+
+function updateRecommendButtonLabel(current, total, isSelectionMode) {
+  const btn = document.getElementById('recommendBtn');
+  if (total > 0) {
+    const prefix = isSelectionMode ? '\u8865\u724c' : '\u63a8\u8350';
+    btn.textContent = prefix + ' (' + (current + 1) + '/' + total + ')';
+  } else {
+    btn.textContent = '\u63a8\u8350';
+  }
+}
+
+function getRecommendation(hand, opponentType) {
+  if (!opponentType) {
+    // No opponent: recommend smallest single
+    const sorted = sortHand(hand);
+    if (sorted.length > 0) {
+      return [sorted[0]];
+    }
+    return null;
+  }
+
+  // Find all possible plays that can beat opponent
+  const candidates = [];
+
+  // Enumerate all candidate hand types
+  const allPlays = enumerateAllPlays(hand);
+
+  for (const play of allPlays) {
+    const ht = detectHandType(play);
+    if (ht && canBeat(ht, opponentType)) {
+      candidates.push({ cards: play, handType: ht });
+    }
+  }
+
+  if (candidates.length === 0) return null;
+
+  // Sort: non-bombs first (sorted by rank asc), then bombs sorted by bombLevel asc then rank asc
+  candidates.sort((a, b) => {
+    const aIsBomb = a.handType.bombLevel != null;
+    const bIsBomb = b.handType.bombLevel != null;
+    if (aIsBomb !== bIsBomb) return aIsBomb ? 1 : -1;
+    if (aIsBomb && bIsBomb) {
+      if (a.handType.bombLevel !== b.handType.bombLevel) return a.handType.bombLevel - b.handType.bombLevel;
+      return a.handType.rank - b.handType.rank;
+    }
+    return a.handType.rank - b.handType.rank;
+  });
+
+  return candidates[0].cards;
+}
+
+function enumerateAllPlays(hand) {
+  const plays = [];
+
+  // Group by rank (for combo rank value)
+  const rankGroups = {};
+  for (const c of hand) {
+    const key = c.rank;
+    if (!rankGroups[key]) rankGroups[key] = [];
+    rankGroups[key].push(c);
+  }
+
+  // Singles
+  for (const c of hand) {
+    plays.push([c]);
+  }
+
+  // Pairs (including joker pairs)
+  for (const [rank, group] of Object.entries(rankGroups)) {
+    if (group.length >= 2) {
+      // Generate all C(n,2) pairs
+      for (let i = 0; i < group.length; i++) {
+        for (let j = i + 1; j < group.length; j++) {
+          plays.push([group[i], group[j]]);
+        }
+      }
+    }
+  }
+
+  // Triples
+  for (const [rank, group] of Object.entries(rankGroups)) {
+    if (group.length >= 3) {
+      for (let i = 0; i < group.length; i++) {
+        for (let j = i + 1; j < group.length; j++) {
+          for (let k = j + 1; k < group.length; k++) {
+            plays.push([group[i], group[j], group[k]]);
+          }
+        }
+      }
+    }
+  }
+
+  // Bombs (4+ same rank, not jokers)
+  for (const [rank, group] of Object.entries(rankGroups)) {
+    if (rank === 'joker_small' || rank === 'joker_big') continue;
+    for (let size = 4; size <= group.length; size++) {
+      // Generate C(n, size) combinations
+      const combos = combinations(group, size);
+      for (const combo of combos) {
+        plays.push(combo);
+      }
+    }
+  }
+
+  // Triple with two (三带二): 3 of a rank + any 2 other cards
+  for (const [rank, group] of Object.entries(rankGroups)) {
+    if (group.length >= 3) {
+      const tripleCombos = combinations(group, 3);
+      // Collect all other cards not in this rank
+      const others = hand.filter(c => c.rank !== rank);
+      if (others.length >= 2) {
+        const pairCombos = combinations(others, 2);
+        for (const triple of tripleCombos) {
+          for (const pair of pairCombos) {
+            plays.push([...triple, ...pair]);
+          }
+        }
+      }
+    }
+  }
+
+  // Straights (5+ consecutive, normal ordering 3-A)
+  for (let len = 5; len <= 12; len++) {
+    for (let start = 0; start <= 11 - len + 1; start++) {
+      const needed = [];
+      let possible = true;
+      for (let i = 0; i < len; i++) {
+        const rv = start + i;
+        const rankStr = VALUE_TO_RANK[rv];
+        if (!rankStr || !rankGroups[rankStr] || rankGroups[rankStr].length === 0) {
+          possible = false;
+          break;
+        }
+        needed.push(rankGroups[rankStr]);
+      }
+      if (possible) {
+        // Take first card from each rank group
+        plays.push(needed.map(g => g[0]));
+      }
+    }
+  }
+  // Straights (wrap ordering A-low: A,2,3,...,K)
+  for (let len = 5; len <= 12; len++) {
+    for (let wrapStart = -2; wrapStart <= 10 - len + 1; wrapStart++) {
+      // Only enumerate if this range includes A or 2 (otherwise already covered by normal)
+      if (wrapStart > 0) continue;
+      const needed = [];
+      let possible = true;
+      for (let i = 0; i < len; i++) {
+        const wv = wrapStart + i;
+        const rankStr = WRAP_VALUE_TO_RANK[wv];
+        if (!rankStr || !rankGroups[rankStr] || rankGroups[rankStr].length === 0) {
+          possible = false;
+          break;
+        }
+        needed.push(rankGroups[rankStr]);
+      }
+      if (possible) {
+        plays.push(needed.map(g => g[0]));
+      }
+    }
+  }
+
+  // Double sequences (2+ consecutive pairs, normal ordering 3-A)
+  for (let pairCount = 2; pairCount <= 12; pairCount++) {
+    for (let start = 0; start <= 11 - pairCount + 1; start++) {
+      const needed = [];
+      let possible = true;
+      for (let i = 0; i < pairCount; i++) {
+        const rv = start + i;
+        const rankStr = VALUE_TO_RANK[rv];
+        if (!rankStr || !rankGroups[rankStr] || rankGroups[rankStr].length < 2) {
+          possible = false;
+          break;
+        }
+        needed.push(rankGroups[rankStr]);
+      }
+      if (possible) {
+        const play = [];
+        for (const g of needed) {
+          play.push(g[0], g[1]);
+        }
+        plays.push(play);
+      }
+    }
+  }
+  // Double sequences (wrap ordering A-low: A,2,3,...,K)
+  for (let pairCount = 2; pairCount <= 12; pairCount++) {
+    for (let wrapStart = -2; wrapStart <= 10 - pairCount + 1; wrapStart++) {
+      if (wrapStart > 0) continue;
+      const needed = [];
+      let possible = true;
+      for (let i = 0; i < pairCount; i++) {
+        const wv = wrapStart + i;
+        const rankStr = WRAP_VALUE_TO_RANK[wv];
+        if (!rankStr || !rankGroups[rankStr] || rankGroups[rankStr].length < 2) {
+          possible = false;
+          break;
+        }
+        needed.push(rankGroups[rankStr]);
+      }
+      if (possible) {
+        const play = [];
+        for (const g of needed) {
+          play.push(g[0], g[1]);
+        }
+        plays.push(play);
+      }
+    }
+  }
+
+  // Straight flushes (5+ same suit consecutive, dual ordering)
+  const suitGroups = {};
+  const suitRankGroups = {}; // grouped by suit and rank string
+  for (const c of hand) {
+    if (c.isJoker) continue;
+    if (!suitGroups[c.suit]) suitGroups[c.suit] = {};
+    if (!suitRankGroups[c.suit]) suitRankGroups[c.suit] = {};
+    const rv = RANK_VALUES[c.rank];
+    if (rv >= 0 && rv <= 12) {
+      if (!suitGroups[c.suit][rv]) suitGroups[c.suit][rv] = [];
+      suitGroups[c.suit][rv].push(c);
+      if (!suitRankGroups[c.suit][c.rank]) suitRankGroups[c.suit][c.rank] = [];
+      suitRankGroups[c.suit][c.rank].push(c);
+    }
+  }
+  for (const [suit, rvMap] of Object.entries(suitGroups)) {
+    // Normal ordering: 3(0) to A(11)
+    for (let len = 5; len <= 12; len++) {
+      for (let start = 0; start <= 11 - len + 1; start++) {
+        let possible = true;
+        const cards = [];
+        for (let i = 0; i < len; i++) {
+          const rv = start + i;
+          if (!rvMap[rv] || rvMap[rv].length === 0) {
+            possible = false;
+            break;
+          }
+          cards.push(rvMap[rv][0]);
+        }
+        if (possible) {
+          plays.push(cards);
+        }
+      }
+    }
+    // Wrap ordering: A(-2),2(-1),3(0),...,K(10)
+    const sRankMap = suitRankGroups[suit];
+    for (let len = 5; len <= 12; len++) {
+      for (let wrapStart = -2; wrapStart <= 10 - len + 1; wrapStart++) {
+        if (wrapStart > 0) continue;
+        let possible = true;
+        const cards = [];
+        for (let i = 0; i < len; i++) {
+          const wv = wrapStart + i;
+          const rankStr = WRAP_VALUE_TO_RANK[wv];
+          if (!rankStr || !sRankMap[rankStr] || sRankMap[rankStr].length === 0) {
+            possible = false;
+            break;
+          }
+          cards.push(sRankMap[rankStr][0]);
+        }
+        if (possible) {
+          plays.push(cards);
+        }
+      }
+    }
+  }
+
+  // Airplanes: 2+ consecutive triples (A-A wrap range) + optional n*2 kickers
+  const tripleRankValues = [];
+  for (const [rank, group] of Object.entries(rankGroups)) {
+    if (rank === 'joker_small' || rank === 'joker_big') continue;
+    const rv = RANK_VALUES[rank];
+    if (rv >= 0 && rv <= 12 && group.length >= 3) {
+      tripleRankValues.push(rv);
+    }
+  }
+
+  // Use dual ordering to find consecutive runs
+  const airplaneRuns = findConsecutiveTripleRuns(tripleRankValues);
+
+  for (const run of airplaneRuns) {
+    for (let runLen = 2; runLen <= run.length; runLen++) {
+      for (let startIdx = 0; startIdx <= run.length - runLen; startIdx++) {
+        const tripleVals = run.slice(startIdx, startIdx + runLen);
+
+        // Build the triple cards (pick 3 from each rank)
+        const tripleCards = [];
+        const tripleRankSet = new Set();
+        for (let j = 0; j < runLen; j++) {
+          const rv = tripleVals[j];
+          const rankStr = VALUE_TO_RANK[rv];
+          tripleRankSet.add(rankStr);
+          const group = rankGroups[rankStr];
+          tripleCards.push(group[0], group[1], group[2]);
+        }
+
+        // Option 1: No kickers
+        plays.push([...tripleCards]);
+
+        // Option 2: n*2 kickers (pick smallest available cards)
+        const kickerCount = runLen * 2;
+        const others = hand.filter(c => !tripleRankSet.has(c.rank));
+        if (others.length >= kickerCount) {
+          const sortedOthers = sortHand(others);
+          const kickers = sortedOthers.slice(0, kickerCount);
+          plays.push([...tripleCards, ...kickers]);
+        }
+      }
+    }
+  }
+
+  // Six jokers
+  const jokers = hand.filter(c => c.isJoker);
+  if (jokers.length >= 6) {
+    plays.push(jokers.slice(0, 6));
+  }
+
+  // Three heart 5
+  const heart5s = hand.filter(c => c.isRedHeart5);
+  if (heart5s.length === 3) {
+    plays.push(heart5s.slice(0, 3));
+  }
+
+  return plays;
+}
+
+function combinations(arr, k) {
+  const result = [];
+  function helper(start, combo) {
+    if (combo.length === k) {
+      result.push(combo.slice());
+      return;
+    }
+    for (let i = start; i < arr.length; i++) {
+      combo.push(arr[i]);
+      helper(i + 1, combo);
+      combo.pop();
+    }
+  }
+  helper(0, []);
+  return result;
+}
+
+// ============= ENHANCEMENT #5: STRAIGHT FLUSH DETECTION =============
+
+function detectStraightFlushes(hand) {
+  // Returns all possible 5+ card straight flushes from current hand
+  const results = [];
+  const suitGroups = {};
+  const suitRankGroups = {};
+  for (const c of hand) {
+    if (c.isJoker) continue;
+    const rv = RANK_VALUES[c.rank];
+    if (rv < 0 || rv > 12) continue;
+    if (!suitGroups[c.suit]) suitGroups[c.suit] = {};
+    if (!suitGroups[c.suit][rv]) suitGroups[c.suit][rv] = [];
+    suitGroups[c.suit][rv].push(c);
+    if (!suitRankGroups[c.suit]) suitRankGroups[c.suit] = {};
+    if (!suitRankGroups[c.suit][c.rank]) suitRankGroups[c.suit][c.rank] = [];
+    suitRankGroups[c.suit][c.rank].push(c);
+  }
+
+  for (const [suit, rvMap] of Object.entries(suitGroups)) {
+    // Normal ordering: find runs in 0-11 range only (3 to A, no 2)
+    const normalRvs = Object.keys(rvMap).map(Number).filter(v => v >= 0 && v <= 11).sort((a, b) => a - b);
+    let runStart = 0;
+    while (runStart < normalRvs.length) {
+      let runEnd = runStart;
+      while (runEnd + 1 < normalRvs.length && normalRvs[runEnd + 1] === normalRvs[runEnd] + 1) {
+        runEnd++;
+      }
+      const runLength = runEnd - runStart + 1;
+      if (runLength >= 5) {
+        for (let len = 5; len <= runLength; len++) {
+          for (let s = runStart; s + len - 1 <= runEnd; s++) {
+            const cards = [];
+            for (let i = s; i < s + len; i++) {
+              cards.push(rvMap[normalRvs[i]][0]);
+            }
+            results.push({
+              suit: suit,
+              cards: cards,
+              startRank: VALUE_TO_RANK[normalRvs[s]],
+              endRank: VALUE_TO_RANK[normalRvs[s + len - 1]],
+              length: len
+            });
+          }
+        }
+      }
+      runStart = runEnd + 1;
+    }
+
+    // Wrap ordering: A(-2),2(-1),3(0),...,K(10)
+    const sRankMap = suitRankGroups[suit];
+    const availableWrapVals = [];
+    for (const [rank, wv] of Object.entries(WRAP_RANK_VALUES)) {
+      if (sRankMap[rank] && sRankMap[rank].length > 0) {
+        availableWrapVals.push(wv);
+      }
+    }
+    availableWrapVals.sort((a, b) => a - b);
+    let wRunStart = 0;
+    while (wRunStart < availableWrapVals.length) {
+      let wRunEnd = wRunStart;
+      while (wRunEnd + 1 < availableWrapVals.length && availableWrapVals[wRunEnd + 1] === availableWrapVals[wRunEnd] + 1) {
+        wRunEnd++;
+      }
+      const wRunLength = wRunEnd - wRunStart + 1;
+      if (wRunLength >= 5) {
+        for (let len = 5; len <= wRunLength; len++) {
+          for (let s = wRunStart; s + len - 1 <= wRunEnd; s++) {
+            const startWv = availableWrapVals[s];
+            const endWv = availableWrapVals[s + len - 1];
+            // Only include if this run actually uses A or 2 (wv <= -1), otherwise it duplicates normal
+            if (startWv > 0) continue;
+            const cards = [];
+            for (let i = s; i < s + len; i++) {
+              const wv = availableWrapVals[i];
+              const rankStr = WRAP_VALUE_TO_RANK[wv];
+              cards.push(sRankMap[rankStr][0]);
+            }
+            results.push({
+              suit: suit,
+              cards: cards,
+              startRank: WRAP_VALUE_TO_RANK[startWv],
+              endRank: WRAP_VALUE_TO_RANK[endWv],
+              length: len
+            });
+          }
+        }
+      }
+      wRunStart = wRunEnd + 1;
+    }
+  }
+
+  // Sort: prefer longer ones, then by suit, then by start rank
+  results.sort((a, b) => {
+    if (b.length !== a.length) return b.length - a.length;
+    if (a.suit !== b.suit) return SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
+    return RANK_VALUES[a.startRank] - RANK_VALUES[b.startRank];
+  });
+
+  // Deduplicate: only keep unique card sets
+  const seen = new Set();
+  const unique = [];
+  for (const sf of results) {
+    const key = sf.cards.map(c => c.id).sort().join(',');
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(sf);
+    }
+  }
+
+  return unique;
+}
+
+function renderSFNotification() {
+  const container = document.getElementById('sfNotification');
+  container.innerHTML = '';
+
+  // Detect SFs from cards NOT in bomb zone
+  const bombZoneIds = new Set(bombZone);
+  const availableHand = playerHand.filter(c => !bombZoneIds.has(c.id));
+  const sfs = detectStraightFlushes(availableHand);
+
+  if (sfs.length === 0) {
+    // Show disabled indicator
+    const btn = document.createElement('button');
+    btn.className = 'sf-toggle-btn';
+    btn.textContent = '\u540c\u82b1\u987a (\u65e0)';
+    btn.disabled = true;
+    sfHighlightActive = false;
+    sfHighlightCardIds = new Set();
+    container.appendChild(btn);
+    return;
+  }
+
+  // Create a button for each SF
+  for (const sf of sfs) {
+    const btn = document.createElement('button');
+    btn.className = 'sf-toggle-btn';
+
+    // Label: suit symbol + start rank - end rank
+    const suitSymbol = SUIT_SYMBOLS[sf.suit] || sf.suit;
+    btn.textContent = suitSymbol + sf.startRank + '-' + sf.endRank;
+
+    btn.addEventListener('click', () => {
+      // Select the SF cards
+      const sfCardIds = new Set(sf.cards.map(c => c.id));
+      selectedIndices = new Set();
+      playerHand.forEach((c, i) => {
+        if (sfCardIds.has(c.id)) {
+          selectedIndices.add(i);
+        }
+      });
+      resetRecommendCycle();
+      renderHand();
+      updatePlayButton();
+      updateBombZoneButtons();
+    });
+
+    container.appendChild(btn);
+  }
+}
+
+function removeFromBombZone(cardId) {
+  bombZone = bombZone.filter(id => id !== cardId);
+  // Clean up bombZoneGroups
+  for (let i = bombZoneGroups.length - 1; i >= 0; i--) {
+    const group = bombZoneGroups[i];
+    group.cardIds = group.cardIds.filter(id => id !== cardId);
+    if (group.cardIds.length === 0) {
+      bombZoneGroups.splice(i, 1);
+    }
+  }
+  resetRecommendCycle();
+  renderHand();
+  renderSFNotification();
+  updatePlayButton();
+  updateBombZoneButtons();
+}
+
+function canMoveSelectedToBombZone() {
+  // Check if currently selected cards on the LEFT side form a valid playable hand type
+  if (selectedIndices.size === 0) return false;
+  const bombZoneIds = new Set(bombZone);
+  const selectedLeft = [];
+  for (const idx of selectedIndices) {
+    const card = playerHand[idx];
+    if (!bombZoneIds.has(card.id)) {
+      selectedLeft.push(card);
+    }
+  }
+  if (selectedLeft.length === 0) return false;
+  const ht = detectHandType(selectedLeft);
+  return ht !== null;
+}
+
+function moveSelectedToBombZone() {
+  const bombZoneIds = new Set(bombZone);
+  const toMove = [];
+  const toMoveCards = [];
+  for (const idx of selectedIndices) {
+    const card = playerHand[idx];
+    if (!bombZoneIds.has(card.id)) {
+      toMove.push(card.id);
+      toMoveCards.push(card);
+    }
+  }
+  for (const id of toMove) {
+    if (!bombZone.includes(id)) {
+      bombZone.push(id);
+    }
+  }
+  // Store group metadata
+  if (toMove.length > 0) {
+    const ht = detectHandType(toMoveCards);
+    bombZoneGroups.push({ cardIds: [...toMove], handType: ht });
+  }
+  selectedIndices = new Set();
+  resetRecommendCycle();
+  renderHand();
+  renderSFNotification();
+  updatePlayButton();
+  updateBombZoneButtons();
+}
+
+function removeSelectedFromBombZone() {
+  const bombZoneIds = new Set(bombZone);
+  const toRemove = new Set();
+  for (const idx of selectedIndices) {
+    const card = playerHand[idx];
+    if (bombZoneIds.has(card.id)) {
+      toRemove.add(card.id);
+    }
+  }
+  bombZone = bombZone.filter(id => !toRemove.has(id));
+  // Clean up bombZoneGroups
+  for (let i = bombZoneGroups.length - 1; i >= 0; i--) {
+    const group = bombZoneGroups[i];
+    group.cardIds = group.cardIds.filter(id => !toRemove.has(id));
+    if (group.cardIds.length === 0) {
+      bombZoneGroups.splice(i, 1);
+    }
+  }
+  selectedIndices = new Set();
+  resetRecommendCycle();
+  renderHand();
+  renderSFNotification();
+  updatePlayButton();
+  updateBombZoneButtons();
+}
+
+// ============= GAME STATE =============
+
+function newGame() {
+  const deck = shuffle(createDeck());
+  playerHand = sortHand(deck.slice(0, 32));
+  selectedIndices = new Set();
+  opponentCards = [];
+  opponentHandType = null;
+  bombZone = [];
+  bombZoneGroups = [];
+  sfHighlightActive = false;
+  sfHighlightCardIds = new Set();
+  document.getElementById('tableMessage').textContent = '';
+  document.getElementById('passMessage').textContent = '';
+  resetRecommendCycle();
+  renderAll();
+  renderSFNotification();
+}
+
+// ============= RENDERING =============
+
+function renderAll() {
+  renderHand();
+  renderOpponent();
+  renderTable();
+  renderPresetButtons();
+  updatePlayButton();
+  updateBombZoneButtons();
+}
+
+function renderHand() {
+  const container = document.getElementById('handCards');
+  container.innerHTML = '';
+
+  const bombZoneIds = new Set(bombZone);
+  const normalCards = [];
+  const bombCards = [];
+
+  playerHand.forEach((card, index) => {
+    if (bombZoneIds.has(card.id)) {
+      bombCards.push({ card, index });
+    } else {
+      normalCards.push({ card, index });
+    }
+  });
+
+  // Render normal cards
+  normalCards.forEach(({ card, index }) => {
+    const el = createCardElement(card, false);
+    el.setAttribute('data-index', index);
+    if (selectedIndices.has(index)) {
+      el.classList.add('selected');
+    }
+    // SF highlight (not selected, just visual glow)
+    if (sfHighlightActive && sfHighlightCardIds.has(card.id)) {
+      el.classList.add('sf-highlight');
+    }
+    el.addEventListener('click', (e) => {
+      // If we were dragging, don't trigger click (mouseup handles end)
+      if (isDragging) return;
+    });
+
+    // Drag-select: mousedown
+    el.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      isDragging = true;
+      dragStartIndex = index;
+      dragVisitedIndices = new Set();
+      dragVisitedIndices.add(index);
+      if (selectedIndices.has(index)) {
+        dragMode = 'deselect';
+        selectedIndices.delete(index);
+      } else {
+        dragMode = 'select';
+        selectedIndices.add(index);
+      }
+      applyDragVisual(el, index);
+    });
+
+    // Drag-select: mouseenter
+    el.addEventListener('mouseenter', () => {
+      if (!isDragging) return;
+      if (dragVisitedIndices.has(index)) return;
+      dragVisitedIndices.add(index);
+      if (dragMode === 'select') {
+        selectedIndices.add(index);
+      } else {
+        selectedIndices.delete(index);
+      }
+      applyDragVisual(el, index);
+    });
+
+    // Drag-select: touchstart
+    el.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      isDragging = true;
+      dragStartIndex = index;
+      dragVisitedIndices = new Set();
+      dragVisitedIndices.add(index);
+      if (selectedIndices.has(index)) {
+        dragMode = 'deselect';
+        selectedIndices.delete(index);
+      } else {
+        dragMode = 'select';
+        selectedIndices.add(index);
+      }
+      applyDragVisual(el, index);
+    }, { passive: false });
+
+    container.appendChild(el);
+  });
+
+  // Render bomb zone if there are cards in it
+  if (bombCards.length > 0) {
+    const separator = document.createElement('div');
+    separator.className = 'bomb-zone-separator';
+    container.appendChild(separator);
+
+    const rightSection = document.createElement('div');
+    rightSection.style.display = 'flex';
+    rightSection.style.flexDirection = 'column';
+    rightSection.style.alignItems = 'center';
+
+    const cardRow = document.createElement('div');
+    cardRow.style.display = 'flex';
+    cardRow.style.alignItems = 'flex-end';
+
+    if (bombCards.length > 0) {
+      const header = document.createElement('div');
+      header.className = 'bomb-zone-header';
+      cardRow.appendChild(header);
+    }
+
+    // Build a map from card id to { card, index } for quick lookup
+    const bombCardMap = {};
+    bombCards.forEach(entry => { bombCardMap[entry.card.id] = entry; });
+
+    // Separate groups into non-bomb and bomb groups
+    const nonBombGroups = [];
+    const bombGroups = [];
+    const groupedCardIds = new Set();
+    for (const group of bombZoneGroups) {
+      // Only include groups that still have cards in the bomb zone
+      const activeIds = group.cardIds.filter(id => bombZoneIds.has(id));
+      if (activeIds.length === 0) continue;
+      activeIds.forEach(id => groupedCardIds.add(id));
+      const isBomb = group.handType && group.handType.bombLevel != null;
+      if (isBomb) {
+        bombGroups.push({ cardIds: activeIds, handType: group.handType });
+      } else {
+        nonBombGroups.push({ cardIds: activeIds, handType: group.handType });
+      }
+    }
+
+    // Any bomb zone cards not in any group (orphans from partial removal) go into non-bomb in insertion order
+    const orphanIds = bombCards.filter(e => !groupedCardIds.has(e.card.id)).map(e => e.card.id);
+    if (orphanIds.length > 0) {
+      nonBombGroups.push({ cardIds: orphanIds, handType: null });
+    }
+
+    // Sort bomb groups by bombLevel ascending, then rank ascending
+    bombGroups.sort((a, b) => {
+      const lvA = a.handType.bombLevel;
+      const lvB = b.handType.bombLevel;
+      if (lvA !== lvB) return lvA - lvB;
+      return a.handType.rank - b.handType.rank;
+    });
+
+    // Ordered groups: non-bomb first (insertion order), then bomb groups (sorted)
+    const orderedGroups = [...nonBombGroups, ...bombGroups];
+
+    // Helper to create a bomb zone card element with all event handlers
+    function createBombCardEl(card, index) {
+      const el = createCardElement(card, false);
+      el.setAttribute('data-index', index);
+      el.classList.add('bomb-zone-card');
+      if (selectedIndices.has(index)) {
+        el.classList.add('selected');
+      }
+      el.addEventListener('click', (e) => {
+        if (isDragging) return;
+      });
+
+      el.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        isDragging = true;
+        dragStartIndex = index;
+        dragVisitedIndices = new Set();
+        dragVisitedIndices.add(index);
+        if (selectedIndices.has(index)) {
+          dragMode = 'deselect';
+          selectedIndices.delete(index);
+        } else {
+          dragMode = 'select';
+          selectedIndices.add(index);
+        }
+        applyDragVisual(el, index);
+      });
+
+      el.addEventListener('mouseenter', () => {
+        if (!isDragging) return;
+        if (dragVisitedIndices.has(index)) return;
+        dragVisitedIndices.add(index);
+        if (dragMode === 'select') {
+          selectedIndices.add(index);
+        } else {
+          selectedIndices.delete(index);
+        }
+        applyDragVisual(el, index);
+      });
+
+      el.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        isDragging = true;
+        dragStartIndex = index;
+        dragVisitedIndices = new Set();
+        dragVisitedIndices.add(index);
+        if (selectedIndices.has(index)) {
+          dragMode = 'deselect';
+          selectedIndices.delete(index);
+        } else {
+          dragMode = 'select';
+          selectedIndices.add(index);
+        }
+        applyDragVisual(el, index);
+      }, { passive: false });
+
+      return el;
+    }
+
+    // Render groups with gaps between them
+    orderedGroups.forEach((group, groupIdx) => {
+      // Add gap before each group except the first
+      if (groupIdx > 0) {
+        const gap = document.createElement('div');
+        gap.style.width = '8px';
+        gap.style.flexShrink = '0';
+        cardRow.appendChild(gap);
+      }
+
+      // Create a group container for tighter card spacing
+      const groupContainer = document.createElement('div');
+      groupContainer.className = 'bomb-zone-group';
+
+      // Render cards in this group, ordered by their position in playerHand (sorted order)
+      const groupEntries = group.cardIds
+        .map(id => bombCardMap[id])
+        .filter(e => e != null)
+        .sort((a, b) => a.index - b.index);
+
+      groupEntries.forEach(({ card, index }) => {
+        const el = createBombCardEl(card, index);
+        groupContainer.appendChild(el);
+      });
+
+      cardRow.appendChild(groupContainer);
+    });
+
+    rightSection.appendChild(cardRow);
+
+    container.appendChild(rightSection);
+  }
+  updateBombZoneButtons();
+  adjustHandOverlap();
+}
+
+// ============= DYNAMIC HAND OVERLAP =============
+function adjustHandOverlap() {
+  const container = document.getElementById('handCards');
+  const normalCards = container.querySelectorAll('.card:not(.bomb-zone-card)');
+  if (normalCards.length <= 1) return;
+
+  const containerWidth = container.parentElement.offsetWidth - 20;
+  const cardWidth = normalCards[0].offsetWidth || 60;
+
+  // Calculate bomb zone width
+  let bombZoneWidth = 0;
+  for (const child of container.children) {
+    if (child.classList.contains('card') && !child.classList.contains('bomb-zone-card')) continue;
+    if (child.classList.contains('bomb-zone-separator') || !child.classList.contains('card')) {
+      bombZoneWidth += child.offsetWidth + 20;
+    }
+  }
+
+  const availableForNormal = containerWidth - bombZoneWidth;
+
+  // Default: expose half card width, capped at 30px
+  const defaultExposed = Math.min(30, Math.floor(cardWidth / 2));
+  const defaultMargin = -(cardWidth - defaultExposed);
+  const totalWidthDefault = cardWidth + (normalCards.length - 1) * defaultExposed;
+
+  let margin = defaultMargin;
+  if (totalWidthDefault > availableForNormal) {
+    let maxExposed = (availableForNormal - cardWidth) / (normalCards.length - 1);
+    if (maxExposed < 15) maxExposed = 15;
+    margin = -(cardWidth - maxExposed);
+  }
+
+  for (let i = 0; i < normalCards.length; i++) {
+    normalCards[i].style.marginLeft = i === 0 ? '0' : margin + 'px';
+  }
+}
+
+window.addEventListener('resize', adjustHandOverlap);
+function applyDragVisual(el, index) {
+  if (selectedIndices.has(index)) {
+    el.classList.add('selected');
+  } else {
+    el.classList.remove('selected');
+  }
+}
+
+function finishDrag() {
+  if (!isDragging) return;
+  isDragging = false;
+  dragStartIndex = null;
+  dragMode = null;
+  dragVisitedIndices = new Set();
+
+  // Now do the full state update once
+  const needsFullRender = bombZone.length > 0 || canMoveSelectedToBombZone();
+  if (needsFullRender) {
+    renderHand();
+  }
+  resetRecommendCycle();
+  updatePlayButton();
+  updateBombZoneButtons();
+}
+
+// Global mouseup handler for drag-select
+document.addEventListener('mouseup', () => {
+  finishDrag();
+});
+
+// Global touchmove handler for drag-select
+document.addEventListener('touchmove', (e) => {
+  if (!isDragging) return;
+  e.preventDefault();
+  const touch = e.touches[0];
+  const target = document.elementFromPoint(touch.clientX, touch.clientY);
+  if (!target) return;
+  // Find the card element (could be a child element)
+  const cardEl = target.closest('.hand-cards .card');
+  if (!cardEl) return;
+  const indexStr = cardEl.getAttribute('data-index');
+  if (indexStr === null) return;
+  const index = parseInt(indexStr, 10);
+  if (dragVisitedIndices.has(index)) return;
+  dragVisitedIndices.add(index);
+  if (dragMode === 'select') {
+    selectedIndices.add(index);
+  } else {
+    selectedIndices.delete(index);
+  }
+  applyDragVisual(cardEl, index);
+}, { passive: false });
+
+// Global touchend handler for drag-select
+document.addEventListener('touchend', () => {
+  finishDrag();
+});
+
+function renderOpponent() {
+  const container = document.getElementById('opponentCards');
+  container.innerHTML = '';
+  if (opponentCards.length === 0) {
+    container.innerHTML = '<span style="color:#666;font-size:13px;">\u65e0\u5bf9\u624b\u51fa\u724c</span>';
+    return;
+  }
+  const sorted = sortHand(opponentCards);
+  sorted.forEach(card => {
+    const el = createCardElement(card, true);
+    container.appendChild(el);
+  });
+}
+
+function renderTable() {
+  const container = document.getElementById('tableCards');
+  container.innerHTML = '';
+  const label = document.getElementById('handTypeLabel');
+  label.textContent = '';
+}
+
+function createCardElement(card, small) {
+  const el = document.createElement('div');
+  el.className = 'card';
+  if (small) el.classList.add('small');
+
+  if (card.isJoker) {
+    if (card.rank === 'joker_big') {
+      el.classList.add('joker-red');
+    } else {
+      el.classList.add('joker-black');
+    }
+    var jokerLabel = card.rank === 'joker_big' ? '大王' : '小王';
+    el.innerHTML = '<div class="card-tl"><span class="card-rank">' + (card.rank === 'joker_big' ? '大' : '小') + '</span><span class="card-suit-small">王</span></div><div class="card-center joker-text">' + jokerLabel + '</div>';
+  } else {
+    const color = SUIT_COLORS[card.suit];
+    el.classList.add(color);
+    if (card.isRedHeart5) {
+      el.classList.add('heart5-special');
+    }
+    el.innerHTML =
+      '<div class="card-tl">' +
+        '<span class="card-rank">' + card.display + '</span>' +
+        '<span class="card-suit-small">' + SUIT_SYMBOLS[card.suit] + '</span>' +
+      '</div>' +
+      '<div class="card-center">' + SUIT_SYMBOLS[card.suit] + '</div>';
+  }
+  return el;
+}
+
+// Enhancement #2: Toggle select without full DOM rebuild (but re-render if bomb zone button state may change)
+function toggleSelect(index) {
+  if (selectedIndices.has(index)) {
+    selectedIndices.delete(index);
+  } else {
+    selectedIndices.add(index);
+  }
+
+  const needsFullRender = bombZone.length > 0;
+
+  if (needsFullRender) {
+    renderHand();
+  } else {
+    // Update only the changed card element
+    const container = document.getElementById('handCards');
+    const cardEl = container.querySelector('[data-index="' + index + '"]');
+    if (cardEl) {
+      if (selectedIndices.has(index)) {
+        cardEl.classList.add('selected');
+      } else {
+        cardEl.classList.remove('selected');
+      }
+    }
+  }
+
+  // Reset recommend cycle on manual selection
+  resetRecommendCycle();
+  updatePlayButton();
+  updateBombZoneButtons();
+}
+
+function updatePlayButton() {
+  const btn = document.getElementById('playBtn');
+  const selected = getSelectedCards();
+  if (selected.length === 0) {
+    btn.disabled = true;
+    return;
+  }
+  const isLast = (selected.length === playerHand.length);
+  const ht = detectHandType(selected, isLast);
+  if (!ht) {
+    btn.disabled = true;
+    return;
+  }
+  if (opponentHandType) {
+    btn.disabled = !canBeat(ht, opponentHandType);
+  } else {
+    btn.disabled = false;
+  }
+}
+
+function updateBombZoneButtons() {
+  const container = document.getElementById('bombZoneActions');
+  if (!container) return;
+  container.innerHTML = '';
+
+  const bombZoneIds = new Set(bombZone);
+  const hasSelectedBombCards = Array.from(selectedIndices).some(idx => {
+    const card = playerHand[idx];
+    return card && bombZoneIds.has(card.id);
+  });
+
+  const showMoveBtn = canMoveSelectedToBombZone();
+  const showRemoveBtn = hasSelectedBombCards;
+
+  if (showMoveBtn) {
+    const moveBtn = document.createElement('button');
+    moveBtn.className = 'bomb-zone-action-btn';
+    moveBtn.textContent = '\u52a0\u5165\u53f3\u4fa7';
+    moveBtn.addEventListener('click', () => moveSelectedToBombZone());
+    container.appendChild(moveBtn);
+  }
+
+  if (showRemoveBtn) {
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'bomb-zone-action-btn';
+    removeBtn.textContent = '\u79fb\u51fa\u53f3\u4fa7';
+    removeBtn.addEventListener('click', () => removeSelectedFromBombZone());
+    container.appendChild(removeBtn);
+  }
+
+}
+
+function getSelectedCards() {
+  return Array.from(selectedIndices).sort((a, b) => a - b).map(i => playerHand[i]);
+}
+
+// ============= ACTIONS =============
+
+function playCards() {
+  const selected = getSelectedCards();
+  const isLast = (selected.length === playerHand.length);
+  const ht = detectHandType(selected, isLast);
+  if (!ht) return;
+
+  if (opponentHandType && !canBeat(ht, opponentHandType)) return;
+
+  // Show on table
+  const tableContainer = document.getElementById('tableCards');
+  tableContainer.innerHTML = '';
+  const sorted = sortHand(selected);
+  sorted.forEach(card => {
+    const el = createCardElement(card, true);
+    tableContainer.appendChild(el);
+  });
+
+  const label = document.getElementById('handTypeLabel');
+  const typeName = HAND_TYPE_NAMES[ht.type] || ht.type;
+  label.textContent = typeName + (ht.bombLevel != null ? ' (\u70b8\u5f39Lv' + ht.bombLevel + ')' : '');
+
+  document.getElementById('tableMessage').textContent = '';
+  document.getElementById('passMessage').textContent = '';
+
+  // Remove from hand
+  const removeIds = new Set(selected.map(c => c.id));
+  playerHand = playerHand.filter(c => !removeIds.has(c.id));
+  selectedIndices = new Set();
+
+  // Also remove from bomb zone
+  bombZone = bombZone.filter(id => !removeIds.has(id));
+  // Clean up bombZoneGroups
+  for (let i = bombZoneGroups.length - 1; i >= 0; i--) {
+    const group = bombZoneGroups[i];
+    group.cardIds = group.cardIds.filter(id => !removeIds.has(id));
+    if (group.cardIds.length === 0) {
+      bombZoneGroups.splice(i, 1);
+    }
+  }
+
+  // Reset SF highlight since hand changed
+  sfHighlightActive = false;
+  sfHighlightCardIds = new Set();
+
+  // Clear opponent
+  opponentCards = [];
+  opponentHandType = null;
+
+  resetRecommendCycle();
+  renderHand();
+  renderOpponent();
+  renderSFNotification();
+  updatePlayButton();
+  updateBombZoneButtons();
+
+  if (playerHand.length === 0) {
+    showToast('\u624b\u724c\u5df2\u51fa\u5b8c\uff01');
+  }
+}
+
+// Enhancement #1: Cycling recommend (with selection-based mode)
+function recommendCards() {
+  const handKey = getRecommendHandKey();
+  const oppKey = getRecommendOpponentKey();
+  const hasSelection = selectedIndices.size > 0;
+
+  // Determine mode transitions
+  if (hasSelection && recommendMode !== 'selection') {
+    // User has selected cards and we're not already in selection mode: enter selection mode
+    recommendMode = 'selection';
+    selectionRecommendIndex = 0;
+    selectionRecommendCandidatesCache = buildSelectionRecommendCandidates(playerHand, opponentHandType, selectedIndices);
+
+    if (selectionRecommendCandidatesCache && selectionRecommendCandidatesCache.length > 0) {
+      const candidate = selectionRecommendCandidatesCache[selectionRecommendIndex];
+      const total = selectionRecommendCandidatesCache.length;
+      selectedIndices = new Set();
+      const recIds = new Set(candidate.cards.map(c => c.id));
+      playerHand.forEach((c, i) => { if (recIds.has(c.id)) selectedIndices.add(i); });
+      updateRecommendButtonLabel(selectionRecommendIndex, total, true);
+      selectionRecommendIndex++;
+      renderHand();
+      updatePlayButton();
+      updateBombZoneButtons();
+      return;
+    } else {
+      // No selection-based candidates found, fall through to normal mode
+      recommendMode = 'normal';
+      showToast('\u9009\u4e2d\u7684\u724c\u65e0\u6cd5\u7ec4\u5408\u51fa\u724c');
+    }
+  } else if (recommendMode === 'selection') {
+    // Already in selection mode, check if more candidates to show
+    if (selectionRecommendCandidatesCache && selectionRecommendIndex < selectionRecommendCandidatesCache.length) {
+      const candidate = selectionRecommendCandidatesCache[selectionRecommendIndex];
+      const total = selectionRecommendCandidatesCache.length;
+      selectedIndices = new Set();
+      const recIds = new Set(candidate.cards.map(c => c.id));
+      playerHand.forEach((c, i) => { if (recIds.has(c.id)) selectedIndices.add(i); });
+      updateRecommendButtonLabel(selectionRecommendIndex, total, true);
+      selectionRecommendIndex++;
+      renderHand();
+      updatePlayButton();
+      updateBombZoneButtons();
+      return;
+    } else {
+      // Finished cycling selection candidates, switch to normal mode
+      recommendMode = 'normal';
+      selectionRecommendCandidatesCache = null;
+      selectionRecommendIndex = 0;
+      recommendIndex = 0;
+      recommendCandidatesCache = null;
+      lastRecommendHandKey = '';
+    }
+  }
+
+  // Normal mode (existing logic)
+  recommendMode = 'normal';
+  if (handKey !== lastRecommendHandKey || oppKey !== lastRecommendOpponentKey) {
+    recommendIndex = 0;
+    recommendCandidatesCache = buildRecommendCandidates(playerHand, opponentHandType);
+    lastRecommendHandKey = handKey;
+    lastRecommendOpponentKey = oppKey;
+  }
+
+  if (!recommendCandidatesCache || recommendCandidatesCache.length === 0) {
+    showToast('\u8981\u4e0d\u8d77\uff01');
+    document.getElementById('passMessage').textContent = '\u8981\u4e0d\u8d77\uff01';
+    updateRecommendButtonLabel(0, 0, false);
+    return;
+  }
+
+  document.getElementById('passMessage').textContent = '';
+
+  const candidate = recommendCandidatesCache[recommendIndex];
+  const total = recommendCandidatesCache.length;
+
+  selectedIndices = new Set();
+  const recIds = new Set(candidate.cards.map(c => c.id));
+  playerHand.forEach((c, i) => {
+    if (recIds.has(c.id)) {
+      selectedIndices.add(i);
+    }
+  });
+
+  updateRecommendButtonLabel(recommendIndex, total, false);
+
+  recommendIndex = (recommendIndex + 1) % total;
+
+  renderHand();
+  updatePlayButton();
+  updateBombZoneButtons();
+}
+
+function clearSelection() {
+  selectedIndices = new Set();
+  resetRecommendCycle();
+  renderHand();
+  updatePlayButton();
+  updateBombZoneButtons();
+}
+
+function passPlay() {
+  document.getElementById('tableMessage').textContent = '\u4e0d\u51fa';
+  document.getElementById('tableCards').innerHTML = '';
+  document.getElementById('handTypeLabel').textContent = '';
+  document.getElementById('passMessage').textContent = '';
+  selectedIndices = new Set();
+  opponentCards = [];
+  opponentHandType = null;
+  resetRecommendCycle();
+  renderHand();
+  renderOpponent();
+  updatePlayButton();
+  updateBombZoneButtons();
+}
+
+function clearOpponent() {
+  opponentCards = [];
+  opponentHandType = null;
+  document.getElementById('passMessage').textContent = '';
+  renderOpponent();
+  selectedIndices = new Set();
+  resetRecommendCycle();
+  renderHand();
+  updatePlayButton();
+  updateBombZoneButtons();
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 1500);
+}
+
+// ============= ENHANCEMENT #3: PRESET BUTTONS =============
+
+function renderPresetButtons() {
+  const container = document.getElementById('opponentPresets');
+  container.innerHTML = '';
+
+  const presets = [
+    { label: '\u5355\u5f20', key: 'single' },
+    { label: '\u5bf9\u5b50', key: 'pair' },
+    { label: '\u4e09\u6761', key: 'triple' },
+    { label: '\u4e09\u5e26\u4e8c', key: 'triple_with_two' },
+    { label: '\u98de\u673a', key: 'airplane' },
+    { label: '\u70b8\u5f39', key: 'bomb' },
+    { label: '\u987a\u5b50', key: 'straight' },
+    { label: '\u540c\u82b1\u987a', key: 'straight_flush' },
+    { label: '\u8fde\u961f', key: 'double_seq' }
+  ];
+
+  for (const preset of presets) {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn';
+    btn.textContent = preset.label;
+    btn.addEventListener('click', () => applyPreset(preset.key));
+    container.appendChild(btn);
+  }
+}
+
+function getPresetCards(type, cycleIndex) {
+  // All presets use spade suit by default, except jokers and heart 5
+  const makeCard = (suit, rank) => ({
+    id: 'preset-' + suit + '-' + rank + '-' + Math.random(),
+    suit: suit,
+    rank: rank,
+    deckIndex: 0,
+    display: DISPLAY_MAP[rank],
+    isJoker: false,
+    isRedHeart5: suit === 'heart' && rank === '5'
+  });
+  const makeJoker = (type) => ({
+    id: 'preset-' + type + '-' + Math.random(),
+    suit: null,
+    rank: type,
+    deckIndex: 0,
+    display: DISPLAY_MAP[type],
+    isJoker: true,
+    isRedHeart5: false
+  });
+
+  if (type === 'single') {
+    // Cycle: 3,4,5,6,7,8,9,10,J,Q,K,A,2,joker_small,joker_big,heart5
+    const singles = ['3','4','5','6','7','8','9','10','J','Q','K','A','2','joker_small','joker_big','heart5'];
+    const idx = cycleIndex % singles.length;
+    const item = singles[idx];
+    if (item === 'joker_small') return { cards: [makeJoker('joker_small')], nextIndex: idx + 1 };
+    if (item === 'joker_big') return { cards: [makeJoker('joker_big')], nextIndex: idx + 1 };
+    if (item === 'heart5') return { cards: [makeCard('heart', '5')], nextIndex: idx + 1 };
+    return { cards: [makeCard('spade', item)], nextIndex: idx + 1 };
+  }
+
+  if (type === 'pair') {
+    // Cycle: pair 3, pair 4, ..., pair A, pair 2
+    const ranks = ALL_RANKS; // 3-2
+    const idx = cycleIndex % ranks.length;
+    const r = ranks[idx];
+    return { cards: [makeCard('spade', r), makeCard('heart', r)], nextIndex: idx + 1 };
+  }
+
+  if (type === 'triple') {
+    // Cycle: triple 3, ..., triple 2
+    const ranks = ALL_RANKS;
+    const idx = cycleIndex % ranks.length;
+    const r = ranks[idx];
+    return { cards: [makeCard('spade', r), makeCard('heart', r), makeCard('diamond', r)], nextIndex: idx + 1 };
+  }
+
+  if (type === 'bomb') {
+    // Cycle: 4-card bomb 3, ..., 4-card bomb 2
+    const ranks = ALL_RANKS;
+    const idx = cycleIndex % ranks.length;
+    const r = ranks[idx];
+    return { cards: [makeCard('spade', r), makeCard('heart', r), makeCard('diamond', r), makeCard('club', r)], nextIndex: idx + 1 };
+  }
+
+  if (type === 'triple_with_two') {
+    // Cycle: 三带二 3+44, 4+55, ..., 2+33
+    const ranks = ALL_RANKS;
+    const idx = cycleIndex % ranks.length;
+    const tripleRank = ranks[idx];
+    // Pick a different rank for the pair
+    const pairRank = ranks[(idx + 1) % ranks.length];
+    return {
+      cards: [
+        makeCard('spade', tripleRank), makeCard('heart', tripleRank), makeCard('diamond', tripleRank),
+        makeCard('spade', pairRank), makeCard('heart', pairRank)
+      ],
+      nextIndex: idx + 1
+    };
+  }
+
+  if (type === 'straight') {
+    // 5-card straights (mixed suits, NOT same suit): 34567, 45678, ..., 10JQKA, A2345
+    // Normal: 8 options (start 0 to 7), Wrap: 1 option (A2345)
+    const normalCount = 8;
+    const count = normalCount + 1;
+    const idx = cycleIndex % count;
+    const cards = [];
+    if (idx < normalCount) {
+      const startVal = idx;
+      for (let i = 0; i < 5; i++) {
+        const r = VALUE_TO_RANK[startVal + i];
+        const s = SUITS[i % 4];
+        cards.push(makeCard(s, r));
+      }
+    } else {
+      // Wrap: A2345
+      const wrapRanks = ['A', '2', '3', '4', '5'];
+      for (let i = 0; i < 5; i++) {
+        const s = SUITS[i % 4];
+        cards.push(makeCard(s, wrapRanks[i]));
+      }
+    }
+    return { cards, nextIndex: idx + 1 };
+  }
+
+  if (type === 'straight_flush') {
+    // 5-card straight flushes (same suit): 34567, 45678, ..., 10JQKA, A2345
+    const normalCount = 8;
+    const count = normalCount + 1;
+    const idx = cycleIndex % count;
+    const cards = [];
+    if (idx < normalCount) {
+      const startVal = idx;
+      for (let i = 0; i < 5; i++) {
+        const r = VALUE_TO_RANK[startVal + i];
+        cards.push(makeCard('spade', r));
+      }
+    } else {
+      // Wrap: A2345
+      const wrapRanks = ['A', '2', '3', '4', '5'];
+      for (let i = 0; i < 5; i++) {
+        cards.push(makeCard('spade', wrapRanks[i]));
+      }
+    }
+    return { cards, nextIndex: idx + 1 };
+  }
+
+  if (type === 'double_seq') {
+    // 2-pair sequences: 3344, 4455, ..., KKAA, AA22
+    // Normal: 11 options (start 0 to 10, i.e. 3344 through KKAA)
+    // Wrap: 1 option (AA22)
+    const normalCount = 11;
+    const count = normalCount + 1;
+    const idx = cycleIndex % count;
+    const cards = [];
+    if (idx < normalCount) {
+      const startVal = idx;
+      for (let i = 0; i < 2; i++) {
+        const r = VALUE_TO_RANK[startVal + i];
+        cards.push(makeCard('spade', r));
+        cards.push(makeCard('heart', r));
+      }
+    } else {
+      // Wrap: AA22
+      const wrapRanks = ['A', '2'];
+      for (let i = 0; i < 2; i++) {
+        cards.push(makeCard('spade', wrapRanks[i]));
+        cards.push(makeCard('heart', wrapRanks[i]));
+      }
+    }
+    return { cards, nextIndex: idx + 1 };
+  }
+
+  if (type === 'airplane') {
+    // Airplane: 2 consecutive triples + 2 pair kickers
+    // Cycle: 334455+66, 445566+77, ..., QQKKAA+33
+    // Triple part in 3-A range only (values 0-11), 11 possible starts for 2 consecutive
+    const count = 11;
+    const idx = cycleIndex % count;
+    const startVal = idx;
+    const cards = [];
+    // Create 2 consecutive triples
+    for (let i = 0; i < 2; i++) {
+      const r = VALUE_TO_RANK[startVal + i];
+      cards.push(makeCard('spade', r), makeCard('heart', r), makeCard('diamond', r));
+    }
+    // Add 2 pair kickers (pick 2 cards of a different rank)
+    const kickerRankVal = (startVal + 2) % 13;
+    const kickerRank = VALUE_TO_RANK[kickerRankVal];
+    cards.push(makeCard('spade', kickerRank), makeCard('heart', kickerRank));
+    // Add 2 more kicker cards of another rank
+    const kickerRankVal2 = (startVal + 3) % 13;
+    const kickerRank2 = VALUE_TO_RANK[kickerRankVal2];
+    cards.push(makeCard('diamond', kickerRank2), makeCard('club', kickerRank2));
+    return { cards, nextIndex: idx + 1 };
+  }
+
+  return null;
+}
+
+function applyPreset(type) {
+  const idx = presetCycleIndices[type] || 0;
+  const result = getPresetCards(type, idx);
+  if (!result) return;
+
+  presetCycleIndices[type] = result.nextIndex;
+
+  opponentCards = result.cards;
+  opponentHandType = detectHandType(opponentCards);
+
+  if (!opponentHandType) {
+    showToast('\u9884\u8bbe\u724c\u578b\u65e0\u6548');
+    return;
+  }
+
+  selectedIndices = new Set();
+  document.getElementById('passMessage').textContent = '';
+  resetRecommendCycle();
+  renderAll();
+}
+
+// ============= OPPONENT MODAL =============
+
+function openOpponentModal() {
+  // Build modal grid
+  modalSelections = {};
+
+  // Count cards already in hand
+  const handCount = {};
+  for (const c of playerHand) {
+    const key = c.isJoker ? c.rank : (c.suit + '-' + c.rank);
+    handCount[key] = (handCount[key] || 0) + 1;
+  }
+
+  const grid = document.getElementById('modalGrid');
+  grid.innerHTML = '';
+
+  // Rank rows (3-A, 2)
+  for (const rank of ALL_RANKS) {
+    const row = document.createElement('div');
+    row.className = 'modal-row';
+    const label = document.createElement('div');
+    label.className = 'modal-row-label';
+    label.textContent = DISPLAY_MAP[rank];
+    row.appendChild(label);
+
+    for (const suit of SUITS) {
+      const key = suit + '-' + rank;
+      const inHand = handCount[key] || 0;
+      const maxAvail = 3 - inHand;
+
+      const cell = document.createElement('div');
+      cell.className = 'modal-cell';
+
+      const icon = document.createElement('span');
+      icon.className = 'suit-icon ' + SUIT_COLORS[suit];
+      icon.textContent = SUIT_SYMBOLS[suit];
+      cell.appendChild(icon);
+
+      const minusBtn = document.createElement('button');
+      minusBtn.className = 'qty-btn';
+      minusBtn.textContent = '-';
+      cell.appendChild(minusBtn);
+
+      const valSpan = document.createElement('span');
+      valSpan.className = 'qty-val';
+      valSpan.textContent = '0';
+      cell.appendChild(valSpan);
+
+      const plusBtn = document.createElement('button');
+      plusBtn.className = 'qty-btn';
+      plusBtn.textContent = '+';
+      cell.appendChild(plusBtn);
+
+      modalSelections[key] = 0;
+
+      minusBtn.addEventListener('click', () => {
+        if (modalSelections[key] > 0) {
+          modalSelections[key]--;
+          valSpan.textContent = modalSelections[key];
+          updateModalPreview();
+        }
+      });
+      plusBtn.addEventListener('click', () => {
+        if (modalSelections[key] < maxAvail) {
+          modalSelections[key]++;
+          valSpan.textContent = modalSelections[key];
+          updateModalPreview();
+        }
+      });
+
+      if (maxAvail <= 0) {
+        cell.style.opacity = '0.3';
+        plusBtn.disabled = true;
+      }
+
+      row.appendChild(cell);
+    }
+    grid.appendChild(row);
+  }
+
+  // Joker row
+  const jokerRow = document.createElement('div');
+  jokerRow.className = 'modal-joker-row';
+
+  for (const jType of ['joker_small', 'joker_big']) {
+    const key = jType;
+    const inHand = handCount[key] || 0;
+    const maxAvail = 3 - inHand;
+
+    const cell = document.createElement('div');
+    cell.className = 'modal-joker-cell';
+
+    const jLabel = document.createElement('span');
+    jLabel.className = 'joker-label';
+    jLabel.style.color = jType === 'joker_big' ? '#e74c3c' : '#ddd';
+    jLabel.textContent = jType === 'joker_big' ? '\u5927\u738b' : '\u5c0f\u738b';
+    cell.appendChild(jLabel);
+
+    const minusBtn = document.createElement('button');
+    minusBtn.className = 'qty-btn';
+    minusBtn.textContent = '-';
+    cell.appendChild(minusBtn);
+
+    const valSpan = document.createElement('span');
+    valSpan.className = 'qty-val';
+    valSpan.textContent = '0';
+    cell.appendChild(valSpan);
+
+    const plusBtn = document.createElement('button');
+    plusBtn.className = 'qty-btn';
+    plusBtn.textContent = '+';
+    cell.appendChild(plusBtn);
+
+    modalSelections[key] = 0;
+
+    minusBtn.addEventListener('click', () => {
+      if (modalSelections[key] > 0) {
+        modalSelections[key]--;
+        valSpan.textContent = modalSelections[key];
+        updateModalPreview();
+      }
+    });
+    plusBtn.addEventListener('click', () => {
+      if (modalSelections[key] < maxAvail) {
+        modalSelections[key]++;
+        valSpan.textContent = modalSelections[key];
+        updateModalPreview();
+      }
+    });
+
+    if (maxAvail <= 0) {
+      cell.style.opacity = '0.3';
+      plusBtn.disabled = true;
+    }
+
+    jokerRow.appendChild(cell);
+  }
+  grid.appendChild(jokerRow);
+
+  updateModalPreview();
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function updateModalPreview() {
+  const preview = document.getElementById('modalPreview');
+  const cards = buildOpponentCardsFromSelections();
+  if (cards.length === 0) {
+    preview.innerHTML = '<span class="modal-preview-empty">\u5c1a\u672a\u9009\u62e9</span>';
+    return;
+  }
+  preview.innerHTML = '';
+  const sorted = sortHand(cards);
+  sorted.forEach(card => {
+    const el = createCardElement(card, true);
+    el.style.cursor = 'default';
+    preview.appendChild(el);
+  });
+}
+
+function buildOpponentCardsFromSelections() {
+  const cards = [];
+  let idCounter = 0;
+  for (const [key, qty] of Object.entries(modalSelections)) {
+    if (qty <= 0) continue;
+    if (key === 'joker_small' || key === 'joker_big') {
+      for (let q = 0; q < qty; q++) {
+        cards.push({
+          id: 'opp-' + (idCounter++),
+          suit: null,
+          rank: key,
+          deckIndex: q,
+          display: DISPLAY_MAP[key],
+          isJoker: true,
+          isRedHeart5: false
+        });
+      }
+    } else {
+      const parts = key.split('-');
+      const suit = parts[0];
+      const rank = parts.slice(1).join('-');
+      for (let q = 0; q < qty; q++) {
+        cards.push({
+          id: 'opp-' + (idCounter++),
+          suit: suit,
+          rank: rank,
+          deckIndex: q,
+          display: DISPLAY_MAP[rank],
+          isJoker: false,
+          isRedHeart5: suit === 'heart' && rank === '5'
+        });
+      }
+    }
+  }
+  return cards;
+}
+
+function confirmOpponent() {
+  const cards = buildOpponentCardsFromSelections();
+  if (cards.length === 0) {
+    showToast('\u8bf7\u9009\u62e9\u5bf9\u624b\u7684\u724c');
+    return;
+  }
+  const ht = detectHandType(cards);
+  if (!ht) {
+    showToast('\u6240\u9009\u724c\u4e0d\u662f\u5408\u6cd5\u724c\u578b');
+    return;
+  }
+  opponentCards = cards;
+  opponentHandType = ht;
+  selectedIndices = new Set();
+  document.getElementById('passMessage').textContent = '';
+  resetRecommendCycle();
+  closeModal();
+  renderAll();
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+
+// ============= INIT =============
+
+newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "poker-battle",
+  "version": "1.0.0",
+  "description": "Multiplayer poker card game with WebSocket server",
+  "main": "src/server/server.js",
+  "scripts": {
+    "start": "node src/server/server.js",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "ws": "^8.19.0"
+  }
+}
